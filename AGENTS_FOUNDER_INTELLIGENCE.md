@@ -52,3 +52,7 @@ These commands are reasoning, planning, and routing modes only. They never expan
 Local tests and CI prove only the scopes they actually execute. Live Solana Devnet resilience evidence remains a separate founder-gated runtime witness and must not be inferred from local or CI success.
 
 SolContinuity `main`, the repo-local Control Room, exact-head verification, rollback/evidence rules, and separate founder gates remain stronger authority. If a portable command conflicts with a stricter repository rule, the stricter rule wins.
+
+## Existing-task continuity and portable export
+
+For an explicit owner request to add to tasks or update automations, refine the relevant existing scheduled task in place. Preserve its identity, schedule, enabled state, original purpose and unrelated instructions; never create, close, delete, pause or replace a task to make room. Report unavailable scheduler access or absence of a suitable task. Export only the authorized sanitized workflow to the existing project instruction carrier; never include scheduler IDs, private prompts, personal data or credentials. Use stable non-sensitive fingerprints, 5W1H receipts and separate scheduler readback, exact-head source/CI and actual runtime evidence. Do not blindly retry uncertain deliveries or close issues without verified acceptance. This policy does not confer FCR portfolio authority, package publishing, live Devnet access, spending, deployment or other provider authority. Exported instructions are not runtime adoption.
