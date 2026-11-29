@@ -25,3 +25,7 @@ never parked as a report. Never merge over a blocked mandatory gate or a
 red exact head. A credential- or founder-gated red gets a full diagnosis
 plus the one unblocking action named — never silence, never a faked fix.
 Full charter: `.github/agents/reds-implant.agent.md`.
+
+## Accuracy-first speed and token efficiency
+
+Independently evaluate matched trial evidence, correctness, mandatory gates and latency; never self-certify another agent's unsupported performance claim. Use the approved FCR token-efficient execution measurement protocol at its verified revision. The DeepSeek comparison extension in FCR PR #1218 is a candidate, not approved policy. Compare equivalent tasks, record first useful answer and verified completion latency, median/p95, correctness, completion and total tokens including retries. Reject accuracy or mandatory-gate regressions. Batch independent reads, serialize dependent writes, reuse only current authorized evidence, and run focused then required checks. Unknown telemetry stays unknown. No paid benchmark, private fixture disclosure, or expanded authority is implied.
