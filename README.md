@@ -37,6 +37,10 @@ Solana remains the first fully implemented adapter and live proof environment. T
 - GitHub Actions exact-head verification and live Devnet evidence workflows
 - threat model, ADR, Figma spec, Canva deck outline, and review prompts
 
+## Commerce evidence boundary
+
+The commerce observation candidate is tested with local, synthetic examples. It classifies redacted observations and takes no action. It does not connect to a payment provider, verify funds or settlement, unlock paid features, or activate checkout.
+
 ## Manifest compatibility
 
 Legacy Solana manifests remain valid:
