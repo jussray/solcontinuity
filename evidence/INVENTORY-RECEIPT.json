@@ -1,0 +1,11 @@
+{
+  "application": "solcontinuity",
+  "repository": "jussray/solcontinuity",
+  "commitSHA": "efbabfc82f5ae5d7e7c872ee53d87c9a554a6e69",
+  "criterion": "Ecosystem onboarding inventory: repository inventoried at an exact head with root structure and component presence read from the portfolio audit matrix; staged export set generated from the house skill sources.",
+  "observedAt": "2026-12-02T11:32:53Z",
+  "evidenceHash": "d49d77c458d5abe1ded21fc021c380370e9ef16fafe7cee9362e668c47af9b88",
+  "evidenceSource": "Portfolio audit lane matrix (lanes/infrastructure.json) \u2014 GitHub connector readbacks at the named head; exact payload preserved in coverage/matrix-snapshot.json",
+  "status": "VERIFIED",
+  "authorizationGranted": false
+}
