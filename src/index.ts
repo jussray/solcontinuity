@@ -22,3 +22,7 @@ export type {
   SocialAnalyticsContinuityMarker
 } from "./core/social-analytics-continuity.js";
 export type * from "./core/types.js";
+export { verifyPortfolioRelease } from './core/portfolio-release-verification.js';
+export type { ReleasePhase } from './core/portfolio-release-verification.js';
+export { createSignedReleaseReader } from './core/portfolio-release-reader.js';
+export type { ReleaseEvidenceSource } from './core/portfolio-release-reader.js';
