@@ -51,7 +51,7 @@ jobs:
             pkg.dependencies.expo = "56.0.24";
             writeFileSync(manifestPath, JSON.stringify(pkg, null, 2) + "\n");
             console.log(JSON.stringify({ sdk: pkg.dependencies.expo, dependencies: pkg.dependencies }));
-            NODE
+          NODE
             npm install --prefix mobile --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
       - name: Preserve candidate dependency lockfile
