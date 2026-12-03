@@ -28,6 +28,30 @@ jobs:
         shell: bash
         run: |
           if ! git ls-files --error-unmatch mobile/package-lock.json >/dev/null 2>&1; then
+            # Align all declared SDK-managed dependencies using the package
+            # metadata of the exact Expo patch observed in the failing run.
+            sdk_dir="$(mktemp -d)"
+            npm pack expo@56.0.24 --ignore-scripts --pack-destination "$sdk_dir" --silent
+            tar -xOf "$sdk_dir/expo-56.0.24.tgz" package/bundledNativeModules.json > "$sdk_dir/bundledNativeModules.json"
+            node --input-type=module - "$sdk_dir/bundledNativeModules.json" <<'NODE'
+            import { readFileSync, writeFileSync } from "node:fs";
+            const manifestPath = "mobile/package.json";
+            const pkg = JSON.parse(readFileSync(manifestPath, "utf8"));
+            const sdk = JSON.parse(readFileSync(process.argv[2], "utf8"));
+            const required = ["react", "react-dom", "react-native", "react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"];
+            for (const name of required) {
+              if (typeof sdk[name] !== "string" || !sdk[name]) throw Error("Missing SDK version: " + name);
+              pkg.dependencies[name] = sdk[name];
+            }
+            for (const group of [pkg.dependencies, pkg.devDependencies]) {
+              for (const name of Object.keys(group)) {
+                if (typeof sdk[name] === "string" && sdk[name]) group[name] = sdk[name];
+              }
+            }
+            pkg.dependencies.expo = "56.0.24";
+            writeFileSync(manifestPath, JSON.stringify(pkg, null, 2) + "\n");
+            console.log(JSON.stringify({ sdk: pkg.dependencies.expo, dependencies: pkg.dependencies }));
+            NODE
             npm install --prefix mobile --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
       - name: Preserve candidate dependency lockfile
@@ -35,7 +59,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sol-mobile-lockfile-${{ github.sha }}
-          path: mobile/package-lock.json
+          path: |
+            mobile/package.json
+            mobile/package-lock.json
           if-no-files-found: error
           retention-days: 7
       - name: Require committed lockfile outside isolated review push
