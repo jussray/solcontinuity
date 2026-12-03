@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "SOL Continuity",
+    "slug": "solcontinuity",
+    "scheme": "solcontinuity",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "updates": {
+      "enabled": false
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jussray.solcontinuity",
+      "buildNumber": "1"
+    },
+    "android": {
+      "package": "com.jussray.solcontinuity",
+      "versionCode": 1
+    },
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}

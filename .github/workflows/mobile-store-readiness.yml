@@ -1,0 +1,29 @@
+name: SOL Mobile Source Readiness
+on:
+  push:
+    branches: [main, feat/sol-native-review-20261203]
+    paths: ['mobile/**', 'src/core/**', '.github/workflows/mobile-store-readiness.yml']
+  pull_request:
+    paths: ['mobile/**', 'src/core/**', '.github/workflows/mobile-store-readiness.yml']
+permissions:
+  contents: read
+jobs:
+  native-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --prefix mobile --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix mobile run verify
+      - run: npm --prefix mobile run export:android
+      - run: npm --prefix mobile run export:ios

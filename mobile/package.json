@@ -1,0 +1,33 @@
+{
+  "name": "solcontinuity-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "packageManager": "npm@10.9.2",
+  "type": "module",
+  "scripts": {
+    "prepare:core": "tsc -p tsconfig.core.json",
+    "start": "npm run prepare:core && expo start",
+    "type-check": "npm run prepare:core && tsc --noEmit",
+    "test:contract": "npm run prepare:core && node --test test/*.test.mjs",
+    "export:android": "npm run prepare:core && expo export --platform android --output-dir dist/android",
+    "export:ios": "npm run prepare:core && expo export --platform ios --output-dir dist/ios",
+    "verify": "npm run type-check && npm run test:contract"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~56.0.15",
+    "expo": "^56.0.12",
+    "expo-router": "^56.2.11",
+    "expo-status-bar": "~56.0.4",
+    "react": "19.2.7",
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.25.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.24.0",
+    "@types/react": "~19.2.0",
+    "babel-preset-expo": "~56.0.0",
+    "typescript": "~5.8.0"
+  }
+}
