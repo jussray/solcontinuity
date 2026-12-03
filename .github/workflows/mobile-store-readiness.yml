@@ -23,7 +23,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --prefix mobile --ignore-scripts --no-audit --no-fund
+      - name: Generate review-branch lockfile candidate only
+        if: github.ref == 'refs/heads/feat/sol-native-review-20261203' && github.event_name == 'push'
+        shell: bash
+        run: |
+          if ! git ls-files --error-unmatch mobile/package-lock.json >/dev/null 2>&1; then
+            npm install --prefix mobile --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Preserve candidate dependency lockfile
+        if: github.ref == 'refs/heads/feat/sol-native-review-20261203' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sol-mobile-lockfile-${{ github.sha }}
+          path: mobile/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Require committed lockfile outside isolated review push
+        if: github.ref != 'refs/heads/feat/sol-native-review-20261203' || github.event_name != 'push'
+        run: git ls-files --error-unmatch mobile/package-lock.json
+      - name: Install exact locked dependencies
+        run: npm ci --prefix mobile --ignore-scripts --no-audit --no-fund
+      - name: Verify Expo SDK dependency compatibility
+        working-directory: mobile
+        run: npx --no-install expo install --check
       - run: npm --prefix mobile run verify
       - run: npm --prefix mobile run export:android
       - run: npm --prefix mobile run export:ios
