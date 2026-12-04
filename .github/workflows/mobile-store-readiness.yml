@@ -7,6 +7,7 @@ on:
     paths: ['mobile/**', 'src/core/**', '.github/workflows/mobile-store-readiness.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-source:
     runs-on: ubuntu-latest
@@ -23,36 +24,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Generate review-branch lockfile candidate only
+      - name: Recover verified review-branch lockfile only
         if: github.ref == 'refs/heads/feat/sol-native-review-20261203' && github.event_name == 'push'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if ! git ls-files --error-unmatch mobile/package-lock.json >/dev/null 2>&1; then
-            # Align all declared SDK-managed dependencies using the package
-            # metadata of the exact Expo patch observed in the failing run.
-            sdk_dir="$(mktemp -d)"
-            npm pack expo@56.0.24 --ignore-scripts --pack-destination "$sdk_dir" --silent
-            tar -xOf "$sdk_dir/expo-56.0.24.tgz" package/bundledNativeModules.json > "$sdk_dir/bundledNativeModules.json"
-            node --input-type=module - "$sdk_dir/bundledNativeModules.json" <<'NODE'
-            import { readFileSync, writeFileSync } from "node:fs";
-            const manifestPath = "mobile/package.json";
-            const pkg = JSON.parse(readFileSync(manifestPath, "utf8"));
-            const sdk = JSON.parse(readFileSync(process.argv[2], "utf8"));
-            const required = ["react", "react-dom", "react-native", "react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"];
-            for (const name of required) {
-              if (typeof sdk[name] !== "string" || !sdk[name]) throw Error("Missing SDK version: " + name);
-              pkg.dependencies[name] = sdk[name];
-            }
-            for (const group of [pkg.dependencies, pkg.devDependencies]) {
-              for (const name of Object.keys(group)) {
-                if (typeof sdk[name] === "string" && sdk[name]) group[name] = sdk[name];
-              }
-            }
-            pkg.dependencies.expo = "56.0.24";
-            writeFileSync(manifestPath, JSON.stringify(pkg, null, 2) + "\n");
-            console.log(JSON.stringify({ sdk: pkg.dependencies.expo, dependencies: pkg.dependencies }));
-          NODE
-            npm install --prefix mobile --package-lock-only --ignore-scripts --no-audit --no-fund
+            recovery="$(mktemp -d)"
+            gh run download 47217612750 --repo "$GITHUB_REPOSITORY" --name sol-mobile-lockfile-9022ce2ac365a6adc5836b1d67314911e83ec535 --dir "$recovery"
+            printf '%s  %s\n' '070755bc9da0971730c95070e40ce4ad828929cbe9ab331035335da53d4870a9' "$recovery/package-lock.json" | sha256sum --check --strict
+            cmp mobile/package.json "$recovery/package.json"
+            cp "$recovery/package-lock.json" mobile/package-lock.json
+            # Public npm lock metadata only, same repository. Recover exact bytes
+            # through read-only CI logs; no write token, secrets or app code.
+            base64 -w 1024 mobile/package-lock.json | sed 's/^/SOL_LOCK_B64:/'
           fi
       - name: Preserve candidate dependency lockfile
         if: github.ref == 'refs/heads/feat/sol-native-review-20261203' && github.event_name == 'push'
