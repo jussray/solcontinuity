@@ -178,3 +178,34 @@ jobs:
             echo "- Merge base: ${merge_base}"
             echo "- Scope: Git ancestry and exact SHA only; tests, merge authorization, deployment and runtime remain separate."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  fastlane-continuity-receipt:
+    name: Fastlane continuity evidence
+    if: ${{ always() }}
+    needs: [verify, live-main-audit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.EXPECTED_HEAD_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Test receipt regression contract
+        run: node --test scripts/fastlane-continuity-receipt.test.mjs
+      - name: Record native verification outcomes
+        if: ${{ always() }}
+        env:
+          SOL_REQUIRED_JOB_RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/fastlane-continuity-receipt.mjs
+      - name: Retain non-authorizing continuity receipt
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: fastlane-continuity-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/fastlane-continuity-receipt.json
+          if-no-files-found: error
+          retention-days: 14
