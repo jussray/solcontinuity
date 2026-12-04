@@ -7,7 +7,6 @@ on:
     paths: ['mobile/**', 'src/core/**', '.github/workflows/mobile-store-readiness.yml']
 permissions:
   contents: read
-  actions: read
 jobs:
   native-source:
     runs-on: ubuntu-latest
@@ -24,34 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Recover verified review-branch lockfile only
-        if: github.ref == 'refs/heads/feat/sol-native-review-20261203' && github.event_name == 'push'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if ! git ls-files --error-unmatch mobile/package-lock.json >/dev/null 2>&1; then
-            recovery="$(mktemp -d)"
-            gh run download 47217612750 --repo "$GITHUB_REPOSITORY" --name sol-mobile-lockfile-9022ce2ac365a6adc5836b1d67314911e83ec535 --dir "$recovery"
-            printf '%s  %s\n' '070755bc9da0971730c95070e40ce4ad828929cbe9ab331035335da53d4870a9' "$recovery/package-lock.json" | sha256sum --check --strict
-            cmp mobile/package.json "$recovery/package.json"
-            cp "$recovery/package-lock.json" mobile/package-lock.json
-            # Public npm lock metadata only, same repository. Recover exact bytes
-            # through read-only CI logs; no write token, secrets or app code.
-            base64 -w 1024 mobile/package-lock.json | sed 's/^/SOL_LOCK_B64:/'
-          fi
-      - name: Preserve candidate dependency lockfile
-        if: github.ref == 'refs/heads/feat/sol-native-review-20261203' && github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: sol-mobile-lockfile-${{ github.sha }}
-          path: |
-            mobile/package.json
-            mobile/package-lock.json
-          if-no-files-found: error
-          retention-days: 7
-      - name: Require committed lockfile outside isolated review push
-        if: github.ref != 'refs/heads/feat/sol-native-review-20261203' || github.event_name != 'push'
+      - name: Require committed dependency lockfile
         run: git ls-files --error-unmatch mobile/package-lock.json
       - name: Install exact locked dependencies
         run: npm ci --prefix mobile --ignore-scripts --no-audit --no-fund
