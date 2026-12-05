@@ -22,3 +22,6 @@ export type {
   SocialAnalyticsContinuityMarker
 } from "./core/social-analytics-continuity.js";
 export type * from "./core/types.js";
+
+export { compareLegalContinuity } from "./core/legal-evidence.js";
+export type { LegalEvidenceReceipt } from "./core/legal-evidence.js";
