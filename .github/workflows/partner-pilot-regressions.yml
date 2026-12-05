@@ -4,9 +4,13 @@ on:
     paths:
       - 'partner-pilot/**'
       - '.github/workflows/partner-pilot-regressions.yml'
+  # Pull requests already test their head. Run again only on a new main commit.
   push:
     branches:
-      - 'feat/partner-pilot-foundations-*'
+      - main
+    paths:
+      - 'partner-pilot/**'
+      - '.github/workflows/partner-pilot-regressions.yml'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
