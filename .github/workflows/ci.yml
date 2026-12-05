@@ -46,6 +46,9 @@ jobs:
           printf '#!/usr/bin/env bash\necho "bare python alias must not be used" >&2\nexit 97\n' > "$shim_dir/python"
           chmod +x "$shim_dir/python"
           PATH="$shim_dir:$PATH" ./setup.sh
+      - name: Verify installed TypeScript peer dependency graph
+        run: npm ls typescript --all
+
       - name: Capture dependency audit evidence
         shell: bash
         run: |
