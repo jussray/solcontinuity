@@ -96,6 +96,9 @@ jobs:
       - name: Verify repo-local Control Room contract
         run: node scripts/verify-control-room-contract.mjs
 
+      - name: Verify shared provider check observation contract
+        run: node --test tests/audit-required-checks.node-test.mjs
+
       - name: Verify protected intelligence and live-proof contract
         run: node scripts/verify-protected-intelligence-contract.mjs
 
