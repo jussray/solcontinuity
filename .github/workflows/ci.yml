@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Verify read-only SOL failure classifier contract
+        run: node --test tests/sol-ci-failure-classifier.test.mjs
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

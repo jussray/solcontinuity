@@ -1,0 +1,72 @@
+name: SOL CI Failure Classifier
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/ci-failure-classifier.yml'
+      - 'scripts/sol-ci-failure-classifier.mjs'
+      - 'tests/sol-ci-failure-classifier.test.mjs'
+  workflow_run:
+    workflows: ['verify']
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sol-ci-failure-classifier-${{ github.event.pull_request.number || github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify exact head and classifier contract
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --test tests/sol-ci-failure-classifier.test.mjs
+
+  classify:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.repository == 'jussray/solcontinuity' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'failure'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: sol-ci-failure-classifier-run-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify policy on trusted default-branch checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --test tests/sol-ci-failure-classifier.test.mjs
+      - name: Classify exact failed attempt without mutation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sol-ci-failure-classifier.mjs
