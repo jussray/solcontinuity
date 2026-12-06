@@ -27,18 +27,21 @@ test('classifies startup, security, code and missing evidence without authority'
   assert.equal(inspectJobs(page([{...job,steps:[{name:'Secret authority check',conclusion:'failure'}]}])),'security_review');
   assert.equal(inspectJobs(page([{...job,steps:[{name:'Run tests',conclusion:'failure'}]}])),'code_review');
   assert.equal(inspectJobs(page([])),'evidence_missing');
+  assert.equal(inspectJobs(page([job,{...job}]),run),'evidence_missing');
   assert.equal(inspectJobs({...page([job]),total_count:101}),'evidence_missing');
 });
 
-function fake({jobs=[job],laterHead=head,latestAttempt=1}={}){
-  let branchReads=0; const posts=[];
+function fake({jobs=[job],laterHead=head,latestAttempt=1,laterAttempt=latestAttempt}={}){
+  let branchReads=0, latestReads=0; const posts=[];
   return {
     posts,
     api:async(path,method='GET')=>{
       if(method==='POST'){posts.push(path);return;}
       if(path.includes('/jobs?'))return page(jobs);
       if(path.includes('/git/ref/'))return {object:{sha:++branchReads===1?head:laterHead}};
-      return {...run,run_attempt:branchReads?latestAttempt:1};
+      if(path.endsWith('/attempts/1'))return run;
+      if(path.endsWith('/runs/123'))return {...run,run_attempt:++latestReads===1?latestAttempt:laterAttempt};
+      throw new Error('unexpected request '+path);
     },
   };
 }
@@ -60,7 +63,7 @@ test('all classifications remain non-mutating and non-authorizing',async()=>{
 });
 
 test('stale main and superseded attempts never become repair authority',async()=>{
-  for(const options of [{laterHead:'b'.repeat(40)},{latestAttempt:2}]){
+  for(const options of [{laterHead:'b'.repeat(40)},{latestAttempt:2},{laterAttempt:2}]){
     const {api,posts}=fake(options);
     assert.equal((await runLane(event,api)).state,'stale_or_superseded');
     assert.deepEqual(posts,[]);
