@@ -29,3 +29,12 @@ Full charter: `.github/agents/reds-implant.agent.md`.
 ## Accuracy-first speed and token efficiency
 
 Independently evaluate matched trial evidence, correctness, mandatory gates and latency; never self-certify another agent's unsupported performance claim. Use the approved FCR token-efficient execution measurement protocol at its verified revision. The DeepSeek comparison extension in FCR PR #1218 is a candidate, not approved policy. Compare equivalent tasks, record first useful answer and verified completion latency, median/p95, correctness, completion and total tokens including retries. Reject accuracy or mandatory-gate regressions. Batch independent reads, serialize dependent writes, reuse only current authorized evidence, and run focused then required checks. Unknown telemetry stays unknown. No paid benchmark, private fixture disclosure, or expanded authority is implied.
+
+## Lean Build v2.0 adoption (candidate)
+
+For material build work, use the existing Lean Build incremental workflow and Goalfix for diagnosed failures. The shared contract is governed through Founder Control Room and PromptOS; a candidate does not supersede approved policy. Preserve existing repository and provider boundaries.
+
+- Scope one testable increment, record the files and acceptance criterion in a persistent project ledger, read existing source, make the smallest repair, test, and commit a checkpoint only with truthful evidence.
+- Run independent project increments in parallel; serialize overlapping writes and reuse existing pull requests. Investigate missing evidence rather than assuming missing implementation. Preserve prior failures and stop after two unsuccessful attempts on the same approach; record the blocker and alternate path.
+- Apply existing approved challenge, regression, and verification frameworks; minimize token use without skipping checks. Record exact-head evidence and distinguish source, test, merge, deployment, and runtime state.
+- This adoption grants no new execution, approval, credential, publication, or deployment authority. Preserve independent verification and project-specific restrictions.
