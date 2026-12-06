@@ -1,4 +1,6 @@
 fastapi==0.142.2
+# FastAPI 0.142.2 telemetry calls the pre-1.46 logger API; remove bound after compatible upgrade.
+opentelemetry-api>=1.44.0,<1.46.0
 httpx==0.28.1
 pydantic==2.13.5
 pytest==9.1.1

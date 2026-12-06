@@ -1,0 +1,13 @@
+{
+  "name": "sol-www-redirect",
+  "main": "workers/sol-www-redirect/worker.mjs",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": false },
+  "routes": [
+    { "pattern": "www.sol.jussco.company/*", "zone_name": "jussco.company" },
+    { "pattern": "www.sol.jussco.company", "custom_domain": true }
+  ],
+  "previews": {}
+}
