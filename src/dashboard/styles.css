@@ -48,6 +48,7 @@ button[aria-selected="true"], #run-audit, #run-provider-score { border-color: va
 .panel { animation: enter .16s ease-out; }
 .hidden { display: none; }
 @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
+.fcr-evidence-title { margin-top: 2rem; }
 .section-title { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
 .section-title p { margin: 0; }
 .grid { display: grid; gap: .85rem; }
