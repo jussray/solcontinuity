@@ -228,10 +228,11 @@ export function createSolContinuityServer(options: SolContinuityServerOptions = 
           return;
         }
         try {
+          const endpoint = options.fcrMcpUrl ?? process.env.FCR_SOLCONTINUITY_MCP_URL;
           const snapshot = await readFcrLegalEvidence({
             token,
-            endpoint: options.fcrMcpUrl ?? process.env.FCR_SOLCONTINUITY_MCP_URL,
-            fetcher: options.fcrFetch,
+            ...(endpoint ? { endpoint } : {}),
+            ...(options.fcrFetch ? { fetcher: options.fcrFetch } : {}),
           });
           json(response, 200, snapshot, setCookies);
         } catch (error) {
