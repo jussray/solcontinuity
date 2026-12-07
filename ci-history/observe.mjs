@@ -72,8 +72,14 @@ export async function collectHistory({repo,pr,head,get,maxRequests=160,maxCommit
     }catch{gaps.push(`observation_failed:${sha}`);if(calls>maxRequests)break;}
   }
   // Recheck head independently even when request budget is exhausted.
-  const end=await get(`${prefix}/pulls/${pr}`);
-  if(end?.head?.sha!==head)throw new Error('head_moved');
+  // An unavailable read cannot erase previously observed failed attempts.
+  let end;
+  try { end=await get(`${prefix}/pulls/${pr}`); } catch {}
+  if(!/^[a-f0-9]{40}$/.test(end?.head?.sha || '')){
+    gaps.push('final_head_observation_unavailable');
+    return {...summarizeHistory(head,commits,runs,gaps),headRevalidated:false};
+  }
+  if(end.head.sha!==head)throw new Error('head_moved');
   return summarizeHistory(head,commits,runs,gaps);
 }
 async function main(){
