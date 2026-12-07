@@ -120,6 +120,7 @@ def run() -> None:
 
             page.on("pageerror", lambda error: browser_errors.append(f"pageerror: {error}"))
             page.on("response", record_response)
+            expected_http_failures.add((503, f"{base_url}/api/fcr/legal-evidence"))
             page.goto(base_url, wait_until="domcontentloaded")
 
             expect(page.get_by_role("heading", name="SolContinuity")).to_be_visible()
@@ -147,6 +148,9 @@ def run() -> None:
             expect(page.locator("#evidence-history")).to_contain_text("Freshness")
             expect(page.locator("#evidence-history")).to_contain_text("historical receipt only")
             assert page.locator("#evidence-history .evidence-card").first.get_attribute("data-freshness") == "stale"
+            expect(page.get_by_role("heading", name="Founder Control Room receipts")).to_be_visible()
+            expect(page.locator("#fcr-evidence-summary")).to_contain_text("NOT_CONFIGURED")
+            expect(page.locator("#fcr-evidence-history")).to_contain_text("failed closed")
 
             page.get_by_role("tab", name="Audit lab").click()
             expect(page.get_by_role("heading", name="Manifest audit lab")).to_be_visible()
