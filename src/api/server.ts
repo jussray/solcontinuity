@@ -7,6 +7,7 @@ import { auditManifest } from "../core/audit.js";
 import { ManifestValidationError } from "../core/errors.js";
 import { parseManifest } from "../core/manifest.js";
 import { loadEvidenceHistory } from "./evidence-history.js";
+import { readFcrLegalEvidence } from "./fcr-truth.js";
 import { invokeSolProvider, solProviderStates } from "./provider-runtime.js";
 import { ProcessLocalSessionRevocationStore, type SessionRevocationStore } from "./session-revocation.js";
 export { RedisSessionRevocationStore } from "./redis-session-revocation.js";
@@ -27,6 +28,9 @@ export interface SolContinuityServerOptions {
   readonly dashboardRoot?: string;
   readonly exampleManifestPath?: string;
   readonly analyticsUrl?: string;
+  readonly fcrMcpUrl?: string;
+  readonly fcrReadToken?: string;
+  readonly fcrFetch?: typeof fetch;
   readonly evidencePaths?: readonly string[];
   readonly expectedHeadSha?: string | undefined;
   readonly consoleToken?: string | undefined;
@@ -211,6 +215,35 @@ export function createSolContinuityServer(options: SolContinuityServerOptions = 
           json(response, 401, { error: "AUTHENTICATION_REQUIRED" }, setCookies);
           return;
         }
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/fcr/legal-evidence") {
+        const token = (options.fcrReadToken ?? process.env.FCR_SOLCONTINUITY_READ_TOKEN ?? "").trim();
+        if (!token) {
+          json(response, 503, {
+            state: "NOT_CONFIGURED",
+            error: "FCR_READ_CREDENTIAL_NOT_CONFIGURED",
+            boundary: { domain: "world", complianceVerified: false, actionAuthority: false, projectTruthVerified: false }
+          }, setCookies);
+          return;
+        }
+        try {
+          const snapshot = await readFcrLegalEvidence({
+            token,
+            endpoint: options.fcrMcpUrl ?? process.env.FCR_SOLCONTINUITY_MCP_URL,
+            fetcher: options.fcrFetch,
+          });
+          json(response, 200, snapshot, setCookies);
+        } catch (error) {
+          const candidate = error instanceof Error ? error.message : "";
+          const reason = /^FCR_[A-Z_]+$/.test(candidate) ? candidate : "FCR_BRIDGE_UNAVAILABLE";
+          json(response, 502, {
+            state: "BLOCKED",
+            error: reason,
+            boundary: { domain: "world", complianceVerified: false, actionAuthority: false, projectTruthVerified: false }
+          }, setCookies);
+        }
+        return;
       }
 
       if (request.method === "GET" && url.pathname === "/api/health") {
