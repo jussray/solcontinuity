@@ -11,6 +11,8 @@ const evidenceMode = document.getElementById("evidence-mode");
 const overviewEvidence = document.getElementById("overview-evidence");
 const evidenceSummary = document.getElementById("evidence-summary");
 const evidenceHistory = document.getElementById("evidence-history");
+const fcrEvidenceSummary = document.getElementById("fcr-evidence-summary");
+const fcrEvidenceHistory = document.getElementById("fcr-evidence-history");
 const proofGateSummary = document.getElementById("proof-gate-summary");
 let sessionEpoch = 0;
 
@@ -297,6 +299,78 @@ async function loadEvidenceHistory() {
   }
 }
 
+function renderFcrReceipt(item) {
+  const card = document.createElement("article");
+  card.className = "evidence-card";
+  const header = document.createElement("div");
+  header.className = "evidence-card-header";
+  const titleGroup = document.createElement("div");
+  titleGroup.append(
+    textElement("span", "status-pill status-neutral", item.classification || "UNKNOWN"),
+    textElement("h3", "", `FCR legal receipt · ${String(item.claimId || "unknown").slice(0, 12)}`)
+  );
+  header.append(titleGroup, textElement("time", "evidence-time", formatTime(item.observedAt)));
+  card.append(header);
+  const metrics = document.createElement("dl");
+  metrics.className = "evidence-grid";
+  const rows = [
+    ["Research status", item.researchStatus || "UNKNOWN"],
+    ["Receipt freshness", item.freshness || "UNKNOWN"],
+    ["Claim revision", `${item.claimRevision ?? "?"} / current ${item.currentClaimRevision ?? "?"}`],
+    ["Evidence ID", item.evidenceId || "unknown"],
+    ["Source fingerprint", typeof item.fingerprint === "string" ? item.fingerprint.slice(0, 16) : "unavailable"],
+    ["Classification reason", item.reason || "current context receipt"]
+  ];
+  rows.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    row.append(textElement("dt", "", label), textElement("dd", "", String(value)));
+    metrics.append(row);
+  });
+  card.append(metrics);
+  card.append(textElement("p", "muted", "World evidence only. Not project truth verification, compliance verification, or action authority."));
+  return card;
+}
+
+async function loadFcrEvidence() {
+  const requestEpoch = sessionEpoch;
+  if (!canUseApi()) {
+    fcrEvidenceSummary.textContent = "UNKNOWN · FCR evidence requires the authenticated SolContinuity API.";
+    fcrEvidenceHistory.replaceChildren();
+    return;
+  }
+  fcrEvidenceSummary.textContent = "Checking the dedicated FCR read-only bridge.";
+  fcrEvidenceHistory.replaceChildren();
+  try {
+    const payload = await apiRequest("/api/fcr/legal-evidence");
+    if (requestEpoch !== sessionEpoch) return;
+    const receipts = Array.isArray(payload.receipts) ? payload.receipts : [];
+    const state = ["INFERRED", "UNKNOWN", "BLOCKED"].includes(payload.state) ? payload.state : "UNKNOWN";
+    const rejected = Number.isSafeInteger(payload.rejectedCount) ? payload.rejectedCount : 0;
+    fcrEvidenceSummary.textContent = state === "INFERRED"
+      ? `${receipts.length} minimized FCR receipt(s) read. Classification: INFERRED. No project-truth or action-authority claim is made.`
+      : state === "BLOCKED"
+        ? `BLOCKED · ${rejected} receipt or scope validation issue(s). No legal evidence is promoted.`
+        : "UNKNOWN · No fresh, revision-current FCR world evidence is available.";
+    receipts.forEach((item) => fcrEvidenceHistory.append(renderFcrReceipt(item)));
+    if (rejected > 0) {
+      fcrEvidenceHistory.append(textElement("p", "evidence-error", `${rejected} malformed or rejected FCR receipt(s) were withheld.`));
+    }
+    if (!receipts.length && rejected === 0) {
+      fcrEvidenceHistory.append(textElement("div", "evidence-empty", "No pending TruthWeaver context receipts are attached to SolContinuity claims in FCR."));
+    }
+    announcement.textContent = "FCR world evidence read completed.";
+  } catch (error) {
+    if (requestEpoch !== sessionEpoch) return;
+    const message = error instanceof Error ? error.message : String(error);
+    const notConfigured = message.includes("FCR_READ_CREDENTIAL_NOT_CONFIGURED");
+    fcrEvidenceSummary.textContent = notConfigured
+      ? "NOT_CONFIGURED · The dedicated FCR_SOLCONTINUITY_READ_TOKEN is not installed in the SolContinuity server runtime."
+      : `BLOCKED · FCR bridge read failed: ${message}. No project-truth claim is made.`;
+    fcrEvidenceHistory.append(textElement("div", "evidence-empty", "The FCR bridge failed closed. Existing local evidence history remains separate."));
+    announcement.textContent = "FCR evidence unavailable; no project-truth claim was made.";
+  }
+}
+
 async function refreshOverview() {
   const requestEpoch = sessionEpoch;
   if (!canUseApi()) {
@@ -418,8 +492,9 @@ document.getElementById("reset-manifest").addEventListener("click", resetManifes
 document.getElementById("run-audit").addEventListener("click", runAudit);
 document.getElementById("run-provider-score").addEventListener("click", runProviderScore);
 document.getElementById("refresh-evidence").addEventListener("click", async () => {
-  await Promise.all([refreshOverview(), loadEvidenceHistory()]);
+  await Promise.all([refreshOverview(), loadEvidenceHistory(), loadFcrEvidence()]);
 });
+document.getElementById("refresh-fcr-evidence").addEventListener("click", loadFcrEvidence);
 document.getElementById("refresh-history").addEventListener("click", loadEvidenceHistory);
 function clearSessionResults() {
   sessionEpoch += 1;
@@ -436,10 +511,12 @@ document.addEventListener("sol-session-required", () => {
   overviewEvidence.textContent = "Sign in to load protected Console evidence.";
   evidenceSummary.textContent = "Sign in to load protected evidence history.";
   evidenceHistory.replaceChildren();
+  fcrEvidenceSummary.textContent = "Sign in to load protected FCR evidence.";
+  fcrEvidenceHistory.replaceChildren();
 });
 document.addEventListener("sol-session-changed", () => {
   clearSessionResults();
-  void Promise.all([refreshOverview(), loadEvidenceHistory()]);
+  void Promise.all([refreshOverview(), loadEvidenceHistory(), loadFcrEvidence()]);
 });
 
 renderProviderSamples();
@@ -448,3 +525,4 @@ activateTab("overview");
 applyProofGates();
 refreshOverview();
 loadEvidenceHistory();
+loadFcrEvidence();
