@@ -60,3 +60,36 @@ test('stable unique pages preserve observed scope',async()=>{
  assert.equal(result.commits[0].runAttempts.length,101);
  assert.equal(result.authorizesMerge,false);
 });
+
+test('unavailable final head read preserves historical failures without current authority',async()=>{
+ const expected='b'.repeat(40);
+ const failed={id:7,head_sha:expected,run_attempt:1,name:'CI',status:'completed',conclusion:'failure'};
+ let headReads=0;
+ const result=await collectHistory({repo:'example/repo',pr:7,head:expected,get:async path=>{
+   if(path.endsWith('/pulls/7')){
+     if(++headReads===1)return {head:{sha:expected},commits:1};
+     throw new Error('provider unavailable');
+   }
+   if(path.includes('/commits?'))return [{sha:expected}];
+   if(path.includes('/actions/runs?'))return {total_count:1,workflow_runs:[failed]};
+   throw new Error('unexpected request');
+ }});
+ assert.equal(result.coverage,'INCOMPLETE');
+ assert.equal(result.headRevalidated,false);
+ assert(result.gaps.includes('final_head_observation_unavailable'));
+ assert.equal(result.historicalNonSuccess.length,1);
+ assert.equal(result.historicalNonSuccess[0].id,7);
+ assert.equal(result.authorizesMerge,false);
+ assert.equal(result.authorizesDeployment,false);
+ assert.equal(result.productionReadinessProven,false);
+});
+
+test('a positively observed moved final head still rejects the candidate',async()=>{
+ const expected='b'.repeat(40);
+ let headReads=0;
+ await assert.rejects(()=>collectHistory({repo:'example/repo',pr:7,head:expected,get:async path=>{
+   if(path.endsWith('/pulls/7'))return {head:{sha:++headReads===1?expected:'c'.repeat(40)},commits:1};
+   if(path.includes('/commits?'))return [{sha:expected}];
+   return {total_count:0,workflow_runs:[]};
+ }}),/head_moved/);
+});
