@@ -1,0 +1,55 @@
+name: SOL standalone protected release
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact approved 40-character main SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sol-standalone-production
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Verify exact-main policy and generated Worker
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          node --test tests/standalone-sol.test.mjs tests/standalone-release-policy.test.mjs
+          node scripts/release-standalone-sol.mjs gate
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: preflight
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Install pinned release CLI before credentials are available
+        run: npm install --prefix "$RUNNER_TEMP/sol-release-cli" --ignore-scripts --no-audit --no-fund --save-exact wrangler@4.118.0
+      - name: Upload and verify approved version, promote, and read back
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/release-standalone-sol.mjs release
