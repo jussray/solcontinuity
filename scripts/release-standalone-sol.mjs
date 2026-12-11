@@ -8,17 +8,20 @@ import { setTimeout as delay } from 'node:timers/promises';
 const targets = {
   'jussray/solcontinuity': { worker: 'sol-jussco-site', host: 'sol.jussco.company' },
 };
+const REQUIRED_PROOFS = Object.freeze(["repo-reality.yml","agent-contract-v1.yml","operational-action-proof.yml","redis-session-revocation-proof.yml","redis-aof-restart-proof.yml"]);
 const SHA = /^[a-f0-9]{40}$/;
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const requireThat = (ok, detail) => { if (!ok) throw new Error(detail); };
 
-export function validateGitHub({ repo, ref, expected, runSha, checkedOut, main, ci, environment }) {
+export function validateGitHub({ repo, ref, expected, runSha, checkedOut, main, ci, proofs, environment }) {
   requireThat(Object.hasOwn(targets, repo), 'Unrecognized release source');
   requireThat(ref === 'refs/heads/main' && SHA.test(expected) &&
     [runSha, checkedOut, main].every(value => value === expected), 'Approved SHA must equal checked-out and current main');
-  const run = ci?.workflow_runs?.[0];
-  requireThat(run?.head_sha === expected && run.head_branch === 'main' && run.event === 'push' &&
-    run.status === 'completed' && run.conclusion === 'success', 'Latest canonical CI must pass on this exact main SHA');
+  for (const [name, evidence] of [['ci.yml', ci], ...REQUIRED_PROOFS.map(name => [name, proofs?.[name]])]) {
+    const run = evidence?.workflow_runs?.[0];
+    requireThat(run?.head_sha === expected && run.head_branch === 'main' && run.event === 'push' &&
+      run.status === 'completed' && run.conclusion === 'success', name + ' must pass on this exact main SHA');
+  }
   requireThat(environment?.name === 'production' && environment.protection_rules?.some(rule =>
     rule.type === 'required_reviewers' && rule.prevent_self_review === true && rule.reviewers?.length > 0),
   'Production must require a reviewer and prohibit self-approval');
@@ -70,14 +73,15 @@ async function gate(e) {
   requireThat(Object.hasOwn(targets, repo) && e.GH_TOKEN && SHA.test(e.EXPECTED_SHA), 'Release inputs not available');
   const origin = 'https://api.github.com/repos/' + repo;
   const get = (path, label) => request(origin + path, e.GH_TOKEN, label);
-  const [main, ci, environment] = await Promise.all([
+  const [main, ci, environment, ...proofRuns] = await Promise.all([
     get('/git/ref/heads/main', 'GitHub main'),
     get('/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1&head_sha=' + e.EXPECTED_SHA, 'GitHub CI'),
     get('/environments/production', 'GitHub environment'),
+    ...REQUIRED_PROOFS.map(name => get('/actions/workflows/' + name + '/runs?branch=main&event=push&per_page=1&head_sha=' + e.EXPECTED_SHA, name)),
   ]);
   return validateGitHub({ repo, ref: e.GITHUB_REF, runSha: e.GITHUB_SHA, expected: e.EXPECTED_SHA,
     checkedOut: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    main: main.object?.sha, ci, environment });
+    main: main.object?.sha, ci, proofs: Object.fromEntries(REQUIRED_PROOFS.map((name, index) => [name, proofRuns[index]])), environment });
 }
 async function run(command, e) {
   const { worker, host } = await gate(e);
