@@ -3,7 +3,7 @@ name: verify
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, fix/standalone-release-identity-20261210]
 
 permissions:
   contents: read
@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Verify standalone release policy
+        run: node --test tests/standalone-sol.test.mjs tests/standalone-release-policy.test.mjs
       - name: Verify SOL redirect source and preview configuration
         run: node --test tests/sol-www-redirect.test.mjs
       - name: Verify read-only SOL failure classifier contract
