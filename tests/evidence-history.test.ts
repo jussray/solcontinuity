@@ -91,6 +91,30 @@ test("evidence history returns proof metadata without private evidence material"
   });
 });
 
+test("evidence responses classify provider diagnostics without exposing raw text", async () => {
+  const diagnostic = "https://rpc.example.invalid/private?api-key=synthetic-provider-secret";
+  const success = { endpointId: "healthy", provider: "Fixture", ok: true, elapsedMs: 3, error: null };
+  const failure = { endpointId: "failed", provider: "Fixture", ok: false, elapsedMs: 7, error: diagnostic };
+  const expected = [success, { ...failure, error: "PROVIDER_OBSERVATION_FAILED" }];
+  await withEvidenceServer(async (baseUrl) => {
+    for (const route of ["/api/evidence/history", "/api/overview"]) {
+      const response = await fetch(baseUrl + route);
+      assert.equal(response.status, 200);
+      const body = await response.text();
+      assert.equal(body.includes("synthetic-provider-secret"), false, route);
+      assert.equal(body.includes(diagnostic), false, route);
+      const payload = JSON.parse(body);
+      const record = route === "/api/overview" ? payload.latestEvidence : payload.records[0];
+      assert.deepEqual(record.transaction.broadcast.observations, expected, route);
+    }
+  }, (artifact) => {
+    const transaction = artifact.transaction as Record<string, unknown>;
+    const broadcast = transaction.broadcast as Record<string, unknown>;
+    const evidence = broadcast.evidence as Record<string, unknown>;
+    evidence.observations = [success, failure];
+  });
+});
+
 test("evidence read errors redact local filesystem paths", async () => {
   const root = await mkdtemp(join(tmpdir(), "solcontinuity-private-evidence-"));
   const missingPath = join(root, "private", "missing-evidence.json");

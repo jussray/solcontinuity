@@ -107,7 +107,10 @@ function sanitizeObservations(value: unknown): readonly JsonRecord[] {
       provider: stringOrNull(observation.provider),
       ok: observation.ok === true,
       elapsedMs: numberOrNull(observation.elapsedMs),
-      error: stringOrNull(observation.error)
+      // Provider messages can embed credential-bearing URLs or local details.
+      error: observation.ok !== true && typeof observation.error === "string" && observation.error.trim() !== ""
+        ? "PROVIDER_OBSERVATION_FAILED"
+        : null
     };
   });
 }
