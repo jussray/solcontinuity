@@ -33,12 +33,15 @@ export function inspectJobs(page,run=null){
   }
   const failed=jobs.filter(job=>job.conclusion==='failure');
   if(!failed.length)return 'evidence_missing';
-  const names=failed.flatMap(job=>[
+  if(failed.every(job=>job.steps.length===0))return 'startup_review';
+  const failedSteps=failed.map(job=>job.steps.filter(step=>
+    step?.status==='completed'&&step.conclusion==='failure'));
+  if(failedSteps.some(steps=>steps.length===0))return 'evidence_missing';
+  const names=failed.flatMap((job,index)=>[
     job.name??'',
-    ...job.steps.filter(step=>step?.conclusion==='failure').map(step=>step.name??''),
+    ...failedSteps[index].map(step=>step.name??''),
   ]);
   if(names.some(name=>security.test(name)))return 'security_review';
-  if(failed.every(job=>job.steps.length===0))return 'startup_review';
   return 'code_review';
 }
 
@@ -75,10 +78,21 @@ export async function runLane(event,api){
   const after=await currentMain();
   if(after!==before||after!==observed.head_sha)return nonAuthorizing('stale_or_superseded');
 
+  const code={
+    startup_review:'zero_step_failure',
+    security_review:'executed_security_failure',
+    code_review:'executed_failure',
+  }[classification];
   return nonAuthorizing(classification,{
     runId:observed.id,
     exactHead:observed.head_sha,
     attempt:observed.run_attempt,
+    // This groups verified observation types only; the actual root cause remains unknown.
+    ...(code&&{recurrence:{
+      schema:'sol.verify.failure-observation.v1',
+      code,
+      rootCauseVerified:false,
+    }}),
   });
 }
 
