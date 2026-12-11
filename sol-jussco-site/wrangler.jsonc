@@ -9,5 +9,8 @@
       "pattern": "sol.jussco.company",
       "custom_domain": true
     }
-  ]
+  ],
+  "version_metadata": {
+    "binding": "SOL_VERSION_METADATA"
+  }
 }
