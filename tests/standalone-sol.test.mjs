@@ -6,3 +6,12 @@ test('standalone is isolated from FCR and denies nonpublic requests',async()=>{f
 test('generated assets equal reviewed sources and only exact custom domain is configured',()=>{execFileSync(process.execPath,['scripts/build-standalone-sol.mjs','--check']);const c=JSON.parse(readFileSync(new URL('../sol-jussco-site/wrangler.jsonc',import.meta.url)));assert.deepEqual(c.routes,[{pattern:'sol.jussco.company',custom_domain:true}]);assert.equal(c.workers_dev,false);});
 
 test('public scenery keeps the full viewBox on all standalone routes',async()=>{for(const p of ['/','/signin.html','/signup.html','/sol-horizon.svg']){const r=await req(p);assert.equal(r.status,200);const html=await r.text();assert.match(html,/preserveAspectRatio="xMidYMid meet"/);assert.doesNotMatch(html,/preserveAspectRatio="[^"]*slice"/);}});
+
+const releaseId='12345678-1234-4234-8234-123456789abc';
+const releaseTag='a'.repeat(40);
+const releaseEnv={SOL_VERSION_METADATA:{id:releaseId,tag:releaseTag,unexpected:'not-public'}};
+const releaseReq=(path='/api/release',method='GET',bindings=releaseEnv,origin=h)=>worker.fetch(new Request(origin+path,{method}),bindings);
+test('release metadata exposes only version ID and valid commit tag',async()=>{const r=await releaseReq();assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(await r.json(),{service:'sol-jussco-site',versionId:releaseId,sourceTag:releaseTag});});
+test('missing or malformed release metadata fails closed',async()=>{for(const bindings of [{},{SOL_VERSION_METADATA:{id:releaseId,tag:'bad'}},{SOL_VERSION_METADATA:{id:'bad',tag:releaseTag}}])assert.equal((await releaseReq('/api/release','GET',bindings)).status,503);});
+test('release HEAD has no body and denies other host and methods',async()=>{const head=await releaseReq('/api/release','HEAD');assert.equal(head.status,200);assert.equal(await head.text(),'');assert.equal((await releaseReq('/api/release','POST')).status,404);assert.equal((await releaseReq('/api/release','GET',releaseEnv,'https://sol.foundercontrolroom.org')).status,404);});
+test('release metadata binding is configured only for standalone Worker',()=>{const c=JSON.parse(readFileSync(new URL('../sol-jussco-site/wrangler.jsonc',import.meta.url)));assert.deepEqual(c.version_metadata,{binding:'SOL_VERSION_METADATA'});});
