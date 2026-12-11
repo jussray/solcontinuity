@@ -100,3 +100,18 @@ test('SOL failure-classifier workflow is read-only and cannot rerun Actions',()=
   assert.doesNotMatch(workflow,/actions:\s*write|rerun-failed-jobs/);
   assert.match(workflow,/Classify exact failed attempt without mutation/);
 });
+
+for(const patch of [{run_attempt:2},{conclusion:'success'},{workflow_id:8}]){
+  test('reject superseded metadata after reading jobs: '+JSON.stringify(patch),async()=>{
+    let readJobs=false;
+    const api=async path=>{
+      if(path.includes('/git/ref/'))return {object:{sha:head}};
+      if(path.includes('/jobs?')){readJobs=true;return page([{...job,steps:[{name:'Run tests',status:'completed',conclusion:'failure'}]}]);}
+      return readJobs?{...run,...patch}:run;
+    };
+    const result=await runLane(event,api);
+    assert.equal(result.state,'stale_or_superseded');
+    assert.equal(result.recurrence,undefined);
+    assert.equal(result.mutationAuthorized,false);
+  });
+}
