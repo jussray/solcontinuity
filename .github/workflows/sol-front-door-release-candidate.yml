@@ -1,0 +1,53 @@
+name: SOL exact-main front-door candidate (stage only)
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        required: true
+        options:
+          - jussco-front-door
+          - fcr-front-door
+      expected_head_sha:
+        type: string
+        required: true
+      approval:
+        description: Enter stage-reviewed-exact-head for the selected current main
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.repository == 'jussray/solcontinuity' && github.actor == 'jussray' && github.triggering_actor == 'jussray' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOL_FRONT_DOOR_TARGET: ${{ inputs.target }}
+      SOL_EXPECTED_SHA: ${{ inputs.expected_head_sha }}
+      SOL_STAGE_APPROVAL: ${{ inputs.approval }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Verify candidate contract and front-door behavior
+        run: node --test scripts/stage-sol-front-door-release.test.mjs tests/front-door.test.mjs tests/standalone-sol.test.mjs
+      - name: Produce source-only receipt for exact current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export SOL_CHECKOUT_SHA="$(git rev-parse HEAD)"
+          export SOL_REMOTE_MAIN_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          node scripts/stage-sol-front-door-release.mjs > "$RUNNER_TEMP/sol-front-door-stage.json"
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$SOL_EXPECTED_SHA" ]]
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sol-source-only-${{ inputs.target }}-${{ github.sha }}
+          path: ${{ runner.temp }}/sol-front-door-stage.json
+          if-no-files-found: error
+          retention-days: 7
