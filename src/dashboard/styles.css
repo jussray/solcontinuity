@@ -103,3 +103,5 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 
 [hidden] { display: none !important; }
 #session-form { display: grid; gap: .75rem; max-width: 38rem; }
 #console-token { padding: .75rem; font: inherit; max-width: 100%; }
+
+.fcr-evidence-title { margin-top: 1.5rem; }
