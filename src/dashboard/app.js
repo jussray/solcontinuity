@@ -492,7 +492,7 @@ document.getElementById("reset-manifest").addEventListener("click", resetManifes
 document.getElementById("run-audit").addEventListener("click", runAudit);
 document.getElementById("run-provider-score").addEventListener("click", runProviderScore);
 document.getElementById("refresh-evidence").addEventListener("click", async () => {
-  await Promise.all([refreshOverview(), loadEvidenceHistory()]);
+  await Promise.all([refreshOverview(), loadEvidenceHistory(), loadFcrEvidence()]);
 });
 document.getElementById("refresh-fcr-evidence").addEventListener("click", loadFcrEvidence);
 document.getElementById("refresh-history").addEventListener("click", loadEvidenceHistory);
@@ -516,7 +516,7 @@ document.addEventListener("sol-session-required", () => {
 });
 document.addEventListener("sol-session-changed", () => {
   clearSessionResults();
-  void Promise.all([refreshOverview(), loadEvidenceHistory()]);
+  void Promise.all([refreshOverview(), loadEvidenceHistory(), loadFcrEvidence()]);
 });
 
 renderProviderSamples();
