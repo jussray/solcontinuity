@@ -319,3 +319,84 @@ test("session auth is enforced once a console token is configured", async () => 
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
 });
+
+test("FCR legal evidence reports NOT_CONFIGURED without its dedicated token", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/fcr/legal-evidence`);
+    assert.equal(response.status, 503);
+    const payload = await response.json() as { state: string; error: string };
+    assert.equal(payload.state, "NOT_CONFIGURED");
+    assert.equal(payload.error, "FCR_READ_CREDENTIAL_NOT_CONFIGURED");
+  });
+});
+
+test("FCR legal evidence reads only the project-scoped current-truth tool", async () => {
+  const observedAt = "2026-12-07T19:00:00.000Z";
+  const calls: unknown[] = [];
+  const responses = [
+    new Response(JSON.stringify({
+      jsonrpc: "2.0",
+      id: "solcontinuity-fcr-read",
+      result: { tools: [{ name: "fcr_get_current_truth" }] }
+    }), { status: 200, headers: { "content-type": "application/json" } }),
+    new Response(JSON.stringify({
+      jsonrpc: "2.0",
+      id: "solcontinuity-fcr-read",
+      result: {
+        structuredContent: {
+          data: {
+            project: { slug: "solcontinuity", repositoryIdentifier: "jussray/solcontinuity" },
+            legalEvidence: [{
+              claimId: "claim-1",
+              claimRevision: 2,
+              currentClaimRevision: 2,
+              evidenceId: "evidence-1",
+              evidenceStatus: "pending",
+              relation: "context",
+              receipt: {
+                schema: "juss/legal-evidence-receipt@v1",
+                project: "solcontinuity",
+                source: "truth-weaver",
+                researchStatus: "PARTIAL",
+                fingerprint: "b".repeat(64),
+                freshness: "FRESH",
+                observedAt,
+                authorizing: false,
+                complianceVerified: false
+              }
+            }],
+            legalEvidenceRejectedCount: 0
+          }
+        }
+      }
+    }), { status: 200, headers: { "content-type": "application/json" } })
+  ];
+  const fcrFetch: typeof fetch = async (input, init) => {
+    calls.push({ url: String(input), body: init?.body });
+    return responses.shift() ?? new Response(null, { status: 500 });
+  };
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/fcr/legal-evidence`);
+    assert.equal(response.status, 200);
+    const payload = await response.json() as {
+      state: string;
+      receipts: Array<{ classification: string; claimRevision: number }>;
+      boundary: { actionAuthority: boolean; projectTruthVerified: boolean };
+    };
+    assert.equal(payload.state, "INFERRED");
+    assert.equal(payload.receipts[0]?.classification, "INFERRED");
+    assert.equal(payload.receipts[0]?.claimRevision, 2);
+    assert.equal(payload.boundary.actionAuthority, false);
+    assert.equal(payload.boundary.projectTruthVerified, false);
+    assert.equal(calls.length, 2);
+    assert.equal(JSON.stringify(payload).includes("a".repeat(32)), false);
+  }, { fcrReadToken: "a".repeat(32), fcrFetch });
+});
+
+test("FCR legal evidence stays behind the Console session boundary", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/fcr/legal-evidence`);
+    assert.equal(response.status, 401);
+  }, { consoleToken: "console-secret", fcrReadToken: "a".repeat(32) });
+});
+
