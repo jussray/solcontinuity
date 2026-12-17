@@ -48,3 +48,13 @@ test('fingerprints source independently and rejects empty bytes', () => {
   assert.notEqual(a.sourceSha256, b.sourceSha256);
   assert.throws(() => stageCandidate(base, path => path.endsWith('worker.mjs') ? Buffer.alloc(0) : readFileSync(path)), /Empty Worker/);
 });
+test('standalone candidate requires workers.dev to remain explicitly disabled', () => {
+  for (const workersDev of [true, undefined]) {
+    const read = path => {
+      const bytes = readFileSync(path);
+      if (path !== 'sol-jussco-site/wrangler.jsonc') return bytes;
+      return Buffer.from(JSON.stringify({ ...JSON.parse(bytes), workers_dev: workersDev }));
+    };
+    assert.throws(() => stageCandidate(base, read), /workers.dev must be disabled/);
+  }
+});

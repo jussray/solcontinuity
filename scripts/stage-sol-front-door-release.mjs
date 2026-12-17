@@ -19,6 +19,9 @@ export function stageCandidate(s, read = readFileSync) {
   const [configPath, main, sourcePath, worker, route] = targets[s.target];
   const configBytes = read(configPath);
   const config = JSON.parse(configBytes);
+  if (s.target === 'jussco-front-door' && config.workers_dev !== false) {
+    throw new Error('Standalone SOL workers.dev must be disabled');
+  }
   const actual = config.routes?.[0];
   if (config.name !== worker || config.main !== main || config.preview_urls !== false ||
       config.routes?.length !== 1 || !actual || Object.keys(actual).length !== Object.keys(route).length ||
