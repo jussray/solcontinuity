@@ -44,3 +44,16 @@ test('hostname and route scope exclude Founder Control Room', async () => {
   assert.equal(cfg.name,'solcontinuity-public-site');
   assert.equal(cfg.preview_urls,false);
 });
+
+test('SOL booking door: inquiry-only, business doors, no invented WhatsApp/personal handles', async () => {
+  const r=await worker.fetch(new Request(home+'/'));
+  assert.equal(r.status,200);
+  const body=await r.text();
+  assert.match(body,/id="book"/);
+  assert.match(body,/jussco\.company\/contact\.html\?intent=sol/);
+  assert.match(body,/instagram\.com\/jussnco/);
+  assert.match(body,/founder@jussco\.company/);
+  assert.match(body,/nothing is auto-booked or auto-charged/);
+  assert.doesNotMatch(body,/wa\.me|whatsapp/i);
+  assert.doesNotMatch(body,/juss_fn_ray|juss_ray/);
+});
