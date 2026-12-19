@@ -6,3 +6,17 @@ test('standalone is isolated from FCR and denies nonpublic requests',async()=>{f
 test('generated assets equal reviewed sources and only exact custom domain is configured',()=>{execFileSync(process.execPath,['scripts/build-standalone-sol.mjs','--check']);const c=JSON.parse(readFileSync(new URL('../sol-jussco-site/wrangler.jsonc',import.meta.url)));assert.deepEqual(c.routes,[{pattern:'sol.jussco.company',custom_domain:true}]);assert.equal(c.workers_dev,false);});
 
 test('public scenery keeps the full viewBox on all standalone routes',async()=>{for(const p of ['/','/signin.html','/signup.html','/sol-horizon.svg']){const r=await req(p);assert.equal(r.status,200);const html=await r.text();assert.match(html,/preserveAspectRatio="xMidYMid meet"/);assert.doesNotMatch(html,/preserveAspectRatio="[^"]*slice"/);}});
+
+test('canonical SOL landing offers contact without claiming booking or checkout', async () => {
+  const response = await req('/');
+  const html = await response.text();
+  assert.match(html, /href="#book"/);
+  const panel = html.match(/<section id="book"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(panel, 'missing Book / Contact section on sol.jussco.company');
+  assert.match(panel, /Book \/ Contact/);
+  assert.match(panel, /href="https:\/\/www\.jussco\.company\/contact\.html\?intent=sol"/);
+  assert.match(panel, /href="https:\/\/www\.instagram\.com\/jussnco"/);
+  assert.match(panel, /href="mailto:founder@jussco\.company\?subject=SOL%20inquiry"/);
+  assert.match(panel, /No booking is confirmed and no payment is collected/);
+  assert.doesNotMatch(panel, /<form\b|<script\b|href="[^"]*\/checkout/i);
+});
