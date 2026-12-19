@@ -1,0 +1,6 @@
+{
+  "label": "SOL",
+  "repo": "jussray/SolContinuity",
+  "base": "3128dbf84e94f0925699f36feb01cf56c4efefa6",
+  "role": "Checks continuity, subject identity, freshness and evidence changes independently."
+}
