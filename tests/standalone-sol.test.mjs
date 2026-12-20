@@ -20,3 +20,18 @@ test('canonical SOL landing offers contact without claiming booking or checkout'
   assert.match(panel, /No booking is confirmed and no payment is collected/);
   assert.doesNotMatch(panel, /<form\b|<script\b|href="[^"]*\/checkout/i);
 });
+
+test('scenic plate is real first-party image bytes without altering account authority', async () => {
+  const image = await req('/sol-scene.webp');
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('Content-Type'), 'image/webp');
+  const bytes = Buffer.from(await image.arrayBuffer());
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(bytes.length < 600_000);
+  const css = await (await req('/sol.css')).text();
+  assert.match(css, /url\('sol-scene\.webp'\)/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.equal((await req('/sol-scene.webp','POST')).status, 404);
+  assert.equal(await (await req('/sol-scene.webp','HEAD')).text(), '');
+});

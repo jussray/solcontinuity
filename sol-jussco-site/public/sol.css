@@ -396,5 +396,38 @@ fieldset.roles { border: 0; margin: 0; padding: 0; min-width: 0; }
   html { scroll-behavior: auto; }
 }
 
-/* Standalone visual layer: authored vector approximation of approved galaxy/horizon. */
+/* SOL scene uses the approved visual composition; the authored SVG remains a fallback. */
 .scene{background:linear-gradient(#080b2322,#0b102b15 54%,#080b1a9c),url('sol-horizon.svg') center center/cover no-repeat;z-index:0}.scene>*{display:none}.page{z-index:1}.hero{margin-top:clamp(2rem,7vh,5rem)}.hero h1{font-family:var(--display);font-weight:300}.hero h1 em{font-style:normal}.pillars{padding-top:clamp(6rem,25vh,17rem)}.details{max-width:64rem;width:100%;margin:2rem auto 0;display:grid;gap:1rem}.details article{padding:1.5rem;border:1px solid var(--glass-line);border-radius:1rem;background:var(--glass);backdrop-filter:blur(16px)}.details h2{color:var(--gold);margin-bottom:.5rem}.details p{color:var(--muted);line-height:1.6}.btn:disabled{cursor:not-allowed}.top nav{display:flex}@media(max-width:860px){.top nav{order:3;width:100%;justify-content:center}.pillars{padding-top:7rem}}@media(max-width:520px){.hero h1{font-size:2.5rem}.top{gap:.75rem}.top nav{font-size:.8rem;gap:.65rem}.card{margin-top:1rem}.page{padding:1rem}}
+
+/* Three native pages share one text-free scenic plate. Do not use mockup UI as pixels. */
+.scene {
+  background:
+    linear-gradient(180deg,#080a1c3b 0%,#0a102956 28%,#0b0f2426 55%,#080a1cc9 100%),
+    url('sol-scene.webp') center center / cover no-repeat,
+    url('sol-horizon.svg') center center / cover no-repeat;
+}
+.scene::before {
+  inset:0;filter:none;
+  background:radial-gradient(ellipse at 51% 56%,#fdbb7155 0%,transparent 45%);
+  opacity:.2;mix-blend-mode:screen;
+}
+.hero h1,.hero .lede,.top nav {text-shadow:0 2px 18px #020719,0 0 3px #060c27;}
+.card {
+  background:linear-gradient(155deg,#162347db 4%,#332852d8 58%,#1a1736e6);
+  border-color:#d0bfff71;
+  box-shadow:0 34px 90px -20px #050821bb,inset 0 1px #f2e3ff38;
+  -webkit-backdrop-filter:blur(13px) saturate(116%);
+  backdrop-filter:blur(13px) saturate(116%);
+}
+.card .sub,.door-status {color:#ede5f9;}
+@media (prefers-reduced-motion:no-preference) {
+  .scene::before {animation:sol-horizon-light 17s ease-in-out infinite alternate;}
+}
+@keyframes sol-horizon-light {from{opacity:.11}to{opacity:.34}}
+@media (max-width:620px) {
+  .scene {background-position:center center,52% center,center center;}
+  .hero .lede {text-wrap:pretty;}
+}
+@media (prefers-reduced-transparency:reduce) {
+  .card {background:#191d37;-webkit-backdrop-filter:none;backdrop-filter:none;}
+}
