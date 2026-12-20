@@ -2,7 +2,7 @@
 
 ## Current evidence snapshot — 2026-12-20
 
-**Current main:** `ed4c0d7080df3299efe92bd2f5f0e4d579150ec1`.
+**Application-code commit audited:** `ed4c0d7080df3299efe92bd2f5f0e4d579150ec1`. This README status addition is documentation-only.
 
 The exact-main Repo Reality Evidence, Operational Action Proof, Agent Contract, Redis session-revocation proof, Redis AOF restart proof, package/application `verify`, and Control Room verification workflows passed for this SHA. These prove the tested source, local/packaged behavior and operational contracts.
 
