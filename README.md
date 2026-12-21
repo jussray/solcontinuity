@@ -1,5 +1,14 @@
 # SolContinuity
 
+## Current evidence snapshot — 2026-12-20
+
+**Application-code commit audited:** `ed4c0d7080df3299efe92bd2f5f0e4d579150ec1`. This README status addition is documentation-only.
+
+The exact-main Repo Reality Evidence, Operational Action Proof, Agent Contract, Redis session-revocation proof, Redis AOF restart proof, package/application `verify`, and Control Room verification workflows passed for this SHA. These prove the tested source, local/packaged behavior and operational contracts.
+
+**Production runtime parity: UNKNOWN.** These checks do not establish a current hosted Console deployment, production provider quorum, or live Devnet transaction/confirmation on this exact release. The commerce observation candidate remains synthetic and read-only; it does not verify funds, settlement, paid entitlements or activate checkout. Keep hosted access and payment claims separate from SDK/source verification.
+
+
 ## Public attribution, licensing and billing
 
 **Public founder attribution:** Juss Rayy · Juss & Co. See the [company website](https://jussco.company) for public business information and licensing inquiries. Do not publish private founder or customer information, credentials, account verification documents, payment details or internal access material.
