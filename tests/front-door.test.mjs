@@ -57,3 +57,9 @@ test('SOL booking door: inquiry-only, business doors, no invented WhatsApp/perso
   assert.doesNotMatch(body,/wa\.me|whatsapp/i);
   assert.doesNotMatch(body,/juss_fn_ray|juss_ray/);
 });
+
+test('SOL public billing copy matches the JussPay no-intro policy', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /No \$1 first-month trial or introductory offer is authorized\./i);
+  assert.doesNotMatch(readme, /JussPay offer, \$1 first month/i);
+});
