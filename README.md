@@ -15,7 +15,7 @@ The exact-main Repo Reality Evidence, Operational Action Proof, Agent Contract, 
 
 **Licensing:** The repository currently publishes an [Apache-2.0 license notice](LICENSE) attributing copyright to SolContinuity contributors. Preserve the permissions, conditions and attribution of that license for covered material. Do not assume separate proprietary rights over Apache-licensed material or that this license grants rights in third-party marks, hosted services or other products. Commercial hosted access and source-code licensing are separate.
 
-**Payments and access:** Any eligible hosted app subscription requires an approved JussPay offer, $1 first month, disclosed renewal and verified entitlement. Source-code license permissions do not depend on buying a hosted subscription. Current hosted checkout and provider settlement are not established by this repository's tests.
+**Payments and access:** Any hosted app subscription requires a separately approved standard recurring JussPay offer, disclosed renewal, verified provider settlement, durable receipt and product-specific entitlement. No $1 first-month trial or introductory offer is authorized. Source-code license permissions do not depend on buying a hosted subscription. Current hosted checkout and provider settlement are not established by this repository's tests.
 
 **Presentation:** The public and standalone scene candidate preserves the complete SVG viewBox in both portrait and landscape; generated assets and runtime rendering require verification.
 
