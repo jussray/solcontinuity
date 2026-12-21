@@ -35,3 +35,15 @@ test('scenic plate is real first-party image bytes without altering account auth
   assert.equal((await req('/sol-scene.webp','POST')).status, 404);
   assert.equal(await (await req('/sol-scene.webp','HEAD')).text(), '');
 });
+
+test('all SOL screens retain separate native layouts and a full-width portrait panorama', async () => {
+  for (const [path, screen] of [['/', 'sol-landing'], ['/signin.html', 'sol-account sol-signin'], ['/signup.html', 'sol-account sol-signup']]) {
+    const html = await (await req(path)).text();
+    assert.ok(html.includes('<body class="' + screen + '">'));
+    assert.doesNotMatch(html, /mockup\/(?:landing|welcome|create)\.png/);
+  }
+  const css = await (await req('/sol.css')).text();
+  assert.match(css, /max-aspect-ratio: 4\/5/);
+  assert.match(css, /url\('sol-scene\.webp'\) center \/ contain no-repeat/);
+  assert.match(css, /prefers-reduced-transparency: reduce/);
+});
