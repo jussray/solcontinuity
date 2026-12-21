@@ -431,3 +431,89 @@ fieldset.roles { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (prefers-reduced-transparency:reduce) {
   .card {background:#191d37;-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
+
+/* Keep the founder's text-free skyline visible behind native SOL screens. */
+.sol-landing .hero {
+  margin-block-start: clamp(2.5rem, 8svh, 6.25rem);
+}
+.sol-landing .hero h1 { max-inline-size: 24ch; margin-inline: auto; text-wrap: balance; }
+.sol-landing .hero .lede { max-inline-size: 46ch; text-wrap: pretty; }
+.sol-landing .top > .btn { min-block-size: 44px; }
+.sol-landing .top nav a { padding-block: .48rem; }
+.sol-landing .btn:not(.btn-gold), .sol-account a.btn {
+  background: linear-gradient(145deg, #1c24496e, #2a1e467d);
+  border-color: #eadcff60;
+  box-shadow: inset 0 1px 0 #f7e9ff33, 0 .5rem 1.3rem #110c3533;
+}
+.sol-landing .details article {
+  background: linear-gradient(145deg, #111a38ce, #231932c9);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+}
+.sol-account .card {
+  background: linear-gradient(155deg, #132245c6, #29213fc2 60%, #17152cda);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
+}
+.sol-account .logo-lg { text-shadow: 0 0 24px #ffd89276; }
+.sol-account .logo .o { box-shadow: 0 0 19px #ffd393ad, inset 0 0 12px #ffe5ac46; }
+.sol-account .door-status {
+  margin-block: .85rem;
+  padding: .6rem .75rem;
+  border: 1px solid #ffe3a452;
+  border-radius: .75rem;
+  background: #161431d4;
+}
+@media (max-aspect-ratio: 4/5) {
+  /* A softly tinted cover layer fills tall screens; the sharper panorama is
+     shown at full width to retain both ends, the terrace, skyline and water. */
+  .sol-landing .scene, .sol-account .scene {
+    background:
+      linear-gradient(180deg, #080e26a3, #10152b6b 42%, #100f2c78 68%, #080c1de3),
+      url('sol-scene.webp') 53% center / cover no-repeat,
+      url('sol-horizon.svg') center / cover no-repeat;
+  }
+  .sol-landing .scene::after, .sol-account .scene::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: clamp(10rem, 39svh, 24rem);
+    aspect-ratio: 1672 / 941;
+    background: url('sol-scene.webp') center / contain no-repeat;
+    -webkit-mask-image: linear-gradient(transparent, #000 13%, #000 84%, transparent);
+    mask-image: linear-gradient(transparent, #000 13%, #000 84%, transparent);
+  }
+  .sol-account .scene::after { top: 48svh; }
+  .sol-landing .hero { margin-block-start: clamp(2rem, 5svh, 4rem); }
+  .sol-landing .pillars { padding-top: clamp(8rem, 22svh, 15rem); }
+  .sol-landing .top nav { gap: .15rem .9rem; }
+  .sol-landing .top nav a { padding-block: .42rem; }
+  .sol-account .auth { padding-block: 1.25rem 2rem; }
+}
+@media (max-width: 520px) {
+  .sol-landing .page, .sol-account .page {
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+    padding-block-end: max(1.4rem, env(safe-area-inset-bottom));
+  }
+  .sol-landing .hero h1 { font-size: clamp(2rem, 9vw, 2.85rem); }
+  .sol-landing .actions { gap: .6rem; }
+  .sol-account .card { padding-inline: clamp(.85rem, 4vw, 1.4rem); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sol-account .card, .sol-landing .details article,
+  .sol-landing .btn:not(.btn-gold), .sol-account a.btn {
+    background: #1c203a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Keep the key line readable over the sky instead of clipping its gradient. */
+.sol-landing .hero h1 em {
+  color: #ffe5b6;
+  background: none;
+  -webkit-text-fill-color: #ffe5b6;
+  text-shadow: 0 2px 13px #0a0d25;
+}
+@media (max-aspect-ratio: 4/5) {
+  .sol-landing .scene::after { top: clamp(17rem, 55svh, 32rem); }
+}
