@@ -9,5 +9,9 @@
       "pattern": "sol.jussco.company",
       "custom_domain": true
     }
-  ]
+  ],
+  "vars": {
+    "RELEASE_SHA": "unknown",
+    "RUNTIME_MODE": "standalone-static"
+  }
 }
