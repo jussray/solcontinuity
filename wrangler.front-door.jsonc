@@ -8,5 +8,9 @@
       "pattern": "sol.foundercontrolroom.org/*",
       "zone_name": "foundercontrolroom.org"
     }
-  ]
+  ],
+  "vars": {
+    "RELEASE_SHA": "unknown",
+    "RUNTIME_MODE": "front-door-static"
+  }
 }
