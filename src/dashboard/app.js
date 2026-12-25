@@ -4,6 +4,8 @@ const announcement = document.getElementById("announcement");
 const editor = document.getElementById("manifest-editor");
 const auditOutput = document.getElementById("audit-output");
 const providerOutput = document.getElementById("provider-output");
+const localAuditOutput = document.getElementById("local-audit-output");
+const localProviderOutput = document.getElementById("local-provider-output");
 const providerSamplesRoot = document.getElementById("provider-samples");
 const apiStatus = document.getElementById("api-status");
 const analyticsStatus = document.getElementById("analytics-status");
@@ -103,7 +105,68 @@ function providerName(endpoint) {
   }
 }
 
+// Validate before producing even an unverified local score. The Node parser
+// is authoritative; this browser-only subset rejects malformed optional fields
+// rather than silently dropping them. Do not echo user input or fetch any URL.
+function validateLocalManifest(m) {
+  const record = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const nonempty = (v) => typeof v === "string" && v.trim() !== "";
+  const httpUrl = (v) => {
+    if (typeof v !== "string") return false;
+    try { return ["http:", "https:"].includes(new URL(v).protocol); }
+    catch { return false; }
+  };
+  const requireShape = (ok) => { if (!ok) throw new Error("LOCAL_MODEL_INPUT_INVALID"); };
+  requireShape(record(m));
+  requireShape(m.schemaVersion === "1.0" && nonempty(m.name) && nonempty(m.description) &&
+    httpUrl(m.sourceRepository) && nonempty(m.license));
+  const legacy = typeof m.network === "string" || Array.isArray(m.programAddresses) || Array.isArray(m.rpcEndpoints);
+  requireShape(m.platform === undefined ? legacy : nonempty(m.platform));
+  requireShape(m.environment === undefined ? nonempty(m.network) : nonempty(m.environment));
+  requireShape(m.network === undefined || nonempty(m.network));
+  const routeValid = (r) => record(r) && nonempty(r.id) && httpUrl(r.url) &&
+    (r.provider === undefined || nonempty(r.provider)) &&
+    (r.timeoutMs === undefined || (typeof r.timeoutMs === "number" && Number.isFinite(r.timeoutMs) && r.timeoutMs > 0)) &&
+    (r.headers === undefined || (record(r.headers) && Object.values(r.headers).every(v => typeof v === "string")));
+  for (const routes of [m.routes, m.rpcEndpoints]) {
+    requireShape(routes === undefined || (Array.isArray(routes) && routes.every(routeValid)));
+  }
+  const routes = m.routes ?? m.rpcEndpoints;
+  requireShape(Array.isArray(routes) && routes.length > 0);
+  if (m.routes && m.rpcEndpoints) {
+    requireShape(m.routes.length === m.rpcEndpoints.length &&
+      m.routes.every((r, i) => r.id === m.rpcEndpoints[i].id && r.url === m.rpcEndpoints[i].url &&
+        (r.provider ?? "") === (m.rpcEndpoints[i].provider ?? "")));
+  }
+  // Duplicate route identities cannot count as independent modeled paths.
+  requireShape(new Set(routes.map(r => r.id.trim())).size === routes.length &&
+    new Set(routes.map(r => new URL(r.url).href)).size === routes.length);
+  requireShape(m.programAddresses === undefined ||
+    (Array.isArray(m.programAddresses) && m.programAddresses.every(nonempty)));
+  requireShape(m.targets === undefined || (Array.isArray(m.targets) && m.targets.every(t =>
+    record(t) && nonempty(t.id) && ["program", "contract", "service", "resource", "other"].includes(t.kind) &&
+    (t.address === undefined || nonempty(t.address)) && (t.url === undefined || httpUrl(t.url)) &&
+    (t.address !== undefined || t.url !== undefined))));
+  requireShape(record(m.frontend) && httpUrl(m.frontend.primaryUrl) &&
+    (m.frontend.recoveryUrl === undefined || httpUrl(m.frontend.recoveryUrl)) &&
+    (m.frontend.selfHostingGuide === undefined || httpUrl(m.frontend.selfHostingGuide)));
+  requireShape(Array.isArray(m.dependencies) && m.dependencies.every(d => record(d) &&
+    nonempty(d.name) && ["rpc", "indexer", "api", "storage", "identity", "other"].includes(d.kind) &&
+    typeof d.required === "boolean" && (d.replacement === undefined || nonempty(d.replacement))));
+  const v = m.verification;
+  requireShape(record(v) && typeof v.publishEvidence === "boolean");
+  const validThreshold = n => Number.isSafeInteger(n) && n >= 1;
+  requireShape(v.minimumRouteAgreement === undefined || validThreshold(v.minimumRouteAgreement));
+  requireShape(v.minimumRpcAgreement === undefined || validThreshold(v.minimumRpcAgreement));
+  requireShape(validThreshold(v.minimumRouteAgreement ?? v.minimumRpcAgreement));
+  requireShape(v.minimumRouteAgreement === undefined || v.minimumRpcAgreement === undefined ||
+    v.minimumRouteAgreement === v.minimumRpcAgreement);
+  requireShape(v.commitment === undefined || ["processed", "confirmed", "finalized"].includes(v.commitment));
+  requireShape((m.platform ?? "solana").trim().toLowerCase() !== "solana" || v.commitment !== undefined);
+}
+
 function localAudit(manifest) {
+  validateLocalManifest(manifest);
   const findings = [];
   const routes = Array.isArray(manifest.routes)
     ? manifest.routes
@@ -128,7 +191,7 @@ function localAudit(manifest) {
   const irreplaceable = (manifest.dependencies || []).filter((item) => item.required && !item.replacement);
   if (irreplaceable.length) findings.push(`CRITICAL: ${irreplaceable.length} required dependency path(s) lack replacements`);
   const score = Math.max(0, 100 - findings.reduce((total, item) => total + (item.startsWith("CRITICAL") ? 30 : item.startsWith("HIGH") ? 20 : 10), 0));
-  return { score, findingCount: findings.length, findings: findings.length ? findings : ["PASS: no modeled continuity findings"], source: "offline-browser-model" };
+  return { score, findingCount: findings.length, findings: findings.length ? findings : ["No modeled continuity findings; not verified evidence"], source: "offline-browser-model" };
 }
 
 function localProviderScore(observations) {
@@ -343,9 +406,14 @@ async function runAudit() {
   }
 
   if (!canUseApi()) {
-    const report = localAudit(manifest);
-    auditOutput.textContent = JSON.stringify(report, null, 2);
-    announcement.textContent = `Offline audit complete. Score ${report.score}. Source ${report.source}.`;
+    try {
+      const report = localAudit(manifest);
+      auditOutput.textContent = JSON.stringify({ ...report, verification: "unverified-local-model" }, null, 2);
+      announcement.textContent = "Offline model complete. Not backend or live evidence.";
+    } catch {
+      auditOutput.textContent = "Local model unavailable: invalid manifest.";
+      announcement.textContent = "Local model blocked by invalid input.";
+    }
     return;
   }
 
@@ -408,15 +476,37 @@ async function runProviderScore() {
   }
 }
 
+// Explicit local exploration is separate from the connected evidence result.
+function renderLocalAuditModel() {
+  try {
+    const manifest = JSON.parse(editor.value);
+    const report = localAudit(manifest);
+    localAuditOutput.textContent = JSON.stringify({ ...report, verification: "unverified-local-model" }, null, 2);
+    announcement.textContent = "Local model complete. Not backend or live evidence.";
+  } catch {
+    localAuditOutput.textContent = "Local model unavailable: invalid manifest.";
+    announcement.textContent = "Local model blocked by invalid input.";
+  }
+}
+
+function renderLocalProviderModel() {
+  const report = localProviderScore(sampleProviders);
+  localProviderOutput.textContent = JSON.stringify({ ...report, verification: "unverified-local-model", observations: "synthetic-samples" }, null, 2);
+  announcement.textContent = "Local sample model complete. Not live provider evidence.";
+}
+
 function resetManifest() {
   editor.value = JSON.stringify(sampleManifest, null, 2);
   auditOutput.textContent = "Ready to audit.";
+  localAuditOutput.textContent = "";
 }
 
 tabs.forEach((button) => button.addEventListener("click", () => activateTab(button.dataset.tab)));
 document.getElementById("reset-manifest").addEventListener("click", resetManifest);
 document.getElementById("run-audit").addEventListener("click", runAudit);
 document.getElementById("run-provider-score").addEventListener("click", runProviderScore);
+document.getElementById("run-local-audit").addEventListener("click", renderLocalAuditModel);
+document.getElementById("run-local-provider-score").addEventListener("click", renderLocalProviderModel);
 document.getElementById("refresh-evidence").addEventListener("click", async () => {
   await Promise.all([refreshOverview(), loadEvidenceHistory()]);
 });
@@ -425,6 +515,8 @@ function clearSessionResults() {
   sessionEpoch += 1;
   auditOutput.textContent = "Ready to audit.";
   providerOutput.textContent = "Ready to score provider evidence.";
+  localAuditOutput.textContent = "";
+  localProviderOutput.textContent = "";
   applyProofGates();
   apiStatus.textContent = "Unavailable";
   analyticsStatus.textContent = "Unknown";
