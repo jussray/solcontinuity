@@ -176,6 +176,42 @@ export function compareSocialAnalyticsContinuity(
 ): { stale: boolean; reasons: string[] } {
   const decision = validateChiefSocialAnalyticsDecision(decisionInput);
   const decisionHash = text(asRecord(decisionInput)?.decision_hash, 64).toLowerCase();
+  // Revalidate persisted/untrusted state, rather than trusting the TypeScript type.
+  // This is an integrity check, not source authentication or inherited authority.
+  const identity = {
+    version: marker?.version,
+    kind: marker?.kind,
+    source_decision_hash: marker?.source_decision_hash,
+    control_receipt_hash: marker?.control_receipt_hash,
+    challenger_receipt_hash: marker?.challenger_receipt_hash,
+    account_id: marker?.account_id,
+    platform: marker?.platform,
+    primary_metric: marker?.primary_metric,
+    comparison_state: marker?.comparison_state,
+    current_gate: marker?.current_gate,
+    predecessor_cookie_id: marker?.predecessor_cookie_id,
+  };
+  const authority = marker?.authority;
+  const fingerprintFields = [identity.source_decision_hash, identity.control_receipt_hash, identity.challenger_receipt_hash];
+  const boundedText = (value: unknown, max: number) =>
+    typeof value === "string" && value.length > 0 && value.length <= max && value === value.trim();
+  if (identity.version !== 1 || identity.kind !== SOL_SOCIAL_ANALYTICS_CONTINUITY_KIND
+      || fingerprintFields.some(value => typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value))
+      || !boundedText(identity.account_id, 200) || !boundedText(identity.platform, 80)
+      || !boundedText(identity.primary_metric, 80) || !boundedText(identity.current_gate, 120)
+      || (identity.predecessor_cookie_id !== null && !boundedText(identity.predecessor_cookie_id, 160))
+      || !["COMPATIBLE", "UNRESOLVED"].includes(identity.comparison_state)
+      || !authority || authority.state_lineage_only !== true || authority.creates_truth !== false
+      || authority.creates_authority !== false || authority.publish_authorized !== false
+      || authority.execution_authorized !== false
+      || Object.keys(marker).length !== 14
+      || Object.keys(authority).length !== 5) {
+    return { stale: true, reasons: ["marker-integrity-invalid"] };
+  }
+  const fingerprint = sha(identity);
+  if (marker.continuity_fingerprint !== fingerprint || marker.cookie_id !== `social:${fingerprint.slice(0, 24)}`) {
+    return { stale: true, reasons: ["marker-integrity-invalid"] };
+  }
   const reasons: string[] = [];
   if (marker.source_decision_hash !== decisionHash) reasons.push("decision-hash-changed");
   if (marker.control_receipt_hash !== decision.control_receipt_hash) reasons.push("control-receipt-changed");

@@ -98,3 +98,21 @@ test("continuity cannot accept widened Chief authority", () => {
     /authority must remain advisory-only/,
   );
 });
+
+test("tampered persisted marker fails closed even when the Chief decision is unchanged", () => {
+  const source = decision();
+  const marker = buildSocialAnalyticsContinuityMarker(source);
+  for (const changed of [
+    { ...marker, current_gate: "APPROVED" },
+    { ...marker, current_gate: 0n },
+    { ...marker, secret_bearing_extra: "must-not-cross-boundary" },
+    { ...marker, predecessor_cookie_id: "social:unknown" },
+    { ...marker, continuity_fingerprint: "0".repeat(64) },
+    { ...marker, cookie_id: "social:wrong" },
+    { ...marker, authority: { ...marker.authority, execution_authorized: true } },
+    { ...marker, authority: { ...marker.authority, creates_authority: true } },
+  ]) {
+    assert.deepEqual(compareSocialAnalyticsContinuity(changed as typeof marker, source),
+      { stale: true, reasons: ["marker-integrity-invalid"] });
+  }
+});
