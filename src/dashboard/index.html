@@ -91,6 +91,9 @@
         <textarea id="manifest-editor" spellcheck="false"></textarea>
         <button id="run-audit" type="button">Run audit</button>
         <output id="audit-output" aria-live="polite"></output>
+        <button id="run-local-audit" class="secondary" type="button">Run local model (unverified)</button>
+        <p class="muted">Works without a connection after this console is loaded. Uses only the current editor input; does not upload, verify a provider, or replace the connected result.</p>
+        <output id="local-audit-output" aria-live="polite"></output>
       </div>
     </section>
 
@@ -102,6 +105,9 @@
       <div class="provider-grid" id="provider-samples" aria-label="Provider observations"></div>
       <button id="run-provider-score" type="button">Score provider evidence</button>
       <output id="provider-output" aria-live="polite"></output>
+      <button id="run-local-provider-score" class="secondary" type="button">Score local samples (unverified)</button>
+      <p class="muted">Uses the built-in synthetic observations only. No provider is contacted or verified.</p>
+      <output id="local-provider-output" aria-live="polite"></output>
       <aside class="callout"><strong>Truth boundary:</strong> A high score summarizes supplied observations. It does not prove an operator is honest or that an application is uncensorable.</aside>
     </section>
 

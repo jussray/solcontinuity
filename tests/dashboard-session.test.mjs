@@ -121,6 +121,7 @@ test('server-discovered expiry clears rendered results and invalidates an older 
     apiStatus: { textContent: 'Connected' }, analyticsStatus: { textContent: 'Configured' },
     evidenceMode: { textContent: 'Evidence mode: live proof loaded', classList: { add() {} } },
     auditOutput: { textContent: 'protected prior audit' }, providerOutput: { textContent: 'protected prior score' },
+    localAuditOutput: { textContent: 'previous local model' }, localProviderOutput: { textContent: 'previous local score' },
     overviewEvidence: { textContent: 'protected overview' }, evidenceSummary: { textContent: 'protected evidence' },
     evidenceHistory: { replaceChildren() {} }, applyProofGates() {}, refreshOverview: async () => {}, loadEvidenceHistory: async () => {} });
   vm.runInContext(`let sessionEpoch = 0; ${request}; ${sessionCode}; globalThis.request = apiRequest;`, context);
@@ -133,6 +134,8 @@ test('server-discovered expiry clears rendered results and invalidates an older 
   assert.equal(context.evidenceMode.textContent, 'Evidence mode: sign in required');
   assert.equal(context.auditOutput.textContent, 'Ready to audit.');
   assert.equal(context.providerOutput.textContent, 'Ready to score provider evidence.');
+  assert.equal(context.localAuditOutput.textContent, '');
+  assert.equal(context.localProviderOutput.textContent, '');
   assert.equal(context.overviewEvidence.textContent.includes('protected overview'), false);
 });
 test('superseded overview and history failures cannot overwrite refreshed session state', async () => {
@@ -153,4 +156,104 @@ test('superseded overview and history failures cannot overwrite refreshed sessio
     if (name === 'refreshOverview') assert.equal(context.apiStatus.textContent, 'Connected');
     else assert.match(context.evidenceSummary.textContent, /No readable evidence/);
   }
+});
+
+test('explicit local models remain usable after network loss without substituting or calling the connected API', async () => {
+  const app = readFileSync(new URL('../src/dashboard/app.js', import.meta.url), 'utf8');
+  const logic = [
+    app.slice(app.indexOf('function providerName('), app.indexOf('function textElement(')),
+    app.slice(app.indexOf('async function runAudit()'), app.indexOf('function renderProviderSamples()')),
+    app.slice(app.indexOf('async function runProviderScore()'), app.indexOf('function resetManifest()')),
+  ].join('\n');
+  const element = () => ({ textContent: '' });
+  const sample = {
+    schemaVersion: '1.0', name: 'Synthetic', description: 'Synthetic model', platform: 'evm',
+    environment: 'test', sourceRepository: 'https://repo.example', license: 'Apache-2.0',
+    routes: [{ id: 'a', provider: 'A', url: 'https://a.example' },
+      { id: 'b', provider: 'B', url: 'https://b.example' },
+      { id: 'c', provider: 'C', url: 'https://c.example' }],
+    targets: [{ id: 'target', kind: 'service', url: 'https://target.example' }],
+    frontend: { primaryUrl: 'https://app.example', recoveryUrl: 'https://recovery.example', selfHostingGuide: 'https://guide.example' },
+    dependencies: [], verification: { minimumRouteAgreement: 2, publishEvidence: false }
+  };
+  let online = false, calls = 0;
+  const context = vm.createContext({
+    URL, location: { protocol: 'https:' }, Event, document: { dispatchEvent() {} },
+    editor: { value: JSON.stringify(sample) }, sampleProviders: [],
+    auditOutput: element(), providerOutput: element(), localAuditOutput: element(),
+    localProviderOutput: element(), announcement: element(),
+    fetch: async () => {
+      calls += 1;
+      if (!online) throw new Error('synthetic network loss');
+      return new Response(JSON.stringify({ score: 60 }));
+    },
+  });
+  vm.runInContext(`let sessionEpoch = 0; ${logic}; globalThis.onlineAudit = runAudit; globalThis.onlineScore = runProviderScore; globalThis.localAuditModel = renderLocalAuditModel; globalThis.localScoreModel = renderLocalProviderModel;`, context);
+  await context.onlineAudit();
+  await context.onlineScore();
+  assert.match(context.auditOutput.textContent, /BACKEND ERROR/);
+  assert.match(context.providerOutput.textContent, /BACKEND ERROR/);
+  const before = calls;
+  context.localAuditModel();
+  context.localScoreModel();
+  assert.match(context.localAuditOutput.textContent, /unverified-local-model/);
+  assert.match(context.localProviderOutput.textContent, /synthetic-samples/);
+  assert.match(context.auditOutput.textContent, /BACKEND ERROR/);
+  assert.match(context.providerOutput.textContent, /BACKEND ERROR/);
+  assert.equal(calls, before);
+  assert.equal(JSON.parse(context.localAuditOutput.textContent).score, 100);
+  const malformed = [
+    null,
+    { routes: [{provider:'a'}, {provider:'b'}, {provider:'c'}], targets:[{}],
+      frontend:{recoveryUrl:true,selfHostingGuide:true},
+      verification:{minimumRouteAgreement:'garbage'}, dependencies:[] },
+    { ...sample, routes: sample.routes.map(({ id, provider }) => ({ id, provider })) },
+    { ...sample, routes: [sample.routes[0], sample.routes[0], sample.routes[2]] },
+    { ...sample, routes: sample.routes.map(r => ({...r, provider: true})) },
+    { ...sample, targets: [{}] },
+    { ...sample, frontend: {...sample.frontend, recoveryUrl: true} },
+    { ...sample, verification: {...sample.verification, minimumRouteAgreement: 'garbage'} },
+    { ...sample, verification: {...sample.verification, minimumRouteAgreement: 0} },
+    { ...sample, verification: {...sample.verification, minimumRpcAgreement: 3} },
+    { ...sample, dependencies: [{name:'essential', kind:'storage', required:'yes'}] },
+    { ...sample, dependencies: [{name:'essential', kind:'storage', required:true, replacement:true}] },
+    { ...sample, rpcEndpoints: [sample.routes[0]] },
+    { ...sample, platform: 'solana' },
+  ];
+  for (const manifest of malformed) {
+    context.editor.value = JSON.stringify(manifest);
+    const callsBeforeLocal = calls;
+    context.localAuditModel();
+    assert.equal(calls, callsBeforeLocal);
+    assert.equal(context.localAuditOutput.textContent, 'Local model unavailable: invalid manifest.');
+    assert.doesNotMatch(context.localAuditOutput.textContent, /score|PASS/);
+    assert.match(context.auditOutput.textContent, /BACKEND ERROR/);
+    context.location.protocol = 'file:';
+    await context.onlineAudit();
+    assert.equal(calls, callsBeforeLocal);
+    assert.equal(context.auditOutput.textContent, 'Local model unavailable: invalid manifest.');
+    context.location.protocol = 'https:';
+    await context.onlineAudit();
+    assert.match(context.auditOutput.textContent, /BACKEND ERROR/);
+  }
+  const afterMalformed = calls;
+  // The legacy Solana aliases remain valid; a declared impossible threshold is
+  // a modeled risk, not a malformed manifest or verified outcome.
+  const { routes, targets, platform, environment, ...legacyBase } = sample;
+  context.editor.value = JSON.stringify({...legacyBase, network:'devnet',
+    rpcEndpoints: routes, programAddresses: ['synthetic-address'],
+    verification: {minimumRpcAgreement: 4, publishEvidence: false, commitment:'confirmed'}});
+  context.localAuditModel();
+  const legacyReport = JSON.parse(context.localAuditOutput.textContent);
+  assert.ok(legacyReport.score < 100);
+  assert.ok(legacyReport.findings.some(f => f.includes('impossible route agreement')));
+  assert.equal(calls, afterMalformed);
+  context.editor.value = JSON.stringify(sample);
+  online = true;
+  await context.onlineAudit();
+  await context.onlineScore();
+  assert.match(context.auditOutput.textContent, /solcontinuity-node-api/);
+  assert.match(context.providerOutput.textContent, /solcontinuity-python-analytics/);
+  assert.match(context.localProviderOutput.textContent, /unverified-local-model/);
+  assert.equal(calls, afterMalformed + 2);
 });

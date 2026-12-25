@@ -191,6 +191,33 @@ def run() -> None:
             artifact_dir.mkdir(exist_ok=True)
             page.screenshot(path=str(artifact_dir / "dashboard-proof.png"), full_page=True)
 
+            # The loaded console remains useful without a network, but local
+            # exploration never replaces connected evidence or proves live state.
+            page.get_by_role("tab", name="Audit lab").click()
+            connected_audit = page.locator("#audit-output").inner_text()
+            connected_provider = page.locator("#provider-output").inner_text()
+            page.context.set_offline(True)
+            page.get_by_role("button", name="Run local model (unverified)").click()
+            expect(page.locator("#local-audit-output")).to_contain_text("unverified-local-model")
+            expect(page.locator("#local-audit-output")).to_contain_text("offline-browser-model")
+            assert page.locator("#audit-output").inner_text() == connected_audit
+            saved_manifest = page.locator("#manifest-editor").input_value()
+            page.locator("#manifest-editor").fill('{"routes":[{"provider":"a"},{"provider":"b"},{"provider":"c"}],"targets":[{}],"frontend":{"recoveryUrl":true,"selfHostingGuide":true},"verification":{"minimumRouteAgreement":"garbage"},"dependencies":[]}')
+            page.get_by_role("button", name="Run local model (unverified)").click()
+            expect(page.locator("#local-audit-output")).to_have_text("Local model unavailable: invalid manifest.")
+            assert page.locator("#audit-output").inner_text() == connected_audit
+            page.locator("#manifest-editor").fill(saved_manifest)
+            page.get_by_role("button", name="Run local model (unverified)").click()
+            expect(page.locator("#local-audit-output")).to_contain_text("unverified-local-model")
+            page.get_by_role("tab", name="Provider lab").click()
+            page.get_by_role("button", name="Score local samples (unverified)").click()
+            expect(page.locator("#local-provider-output")).to_contain_text("synthetic-samples")
+            assert page.locator("#provider-output").inner_text() == connected_provider
+            page.context.set_offline(False)
+            page.get_by_role("button", name="Score provider evidence").click()
+            expect(page.locator("#provider-output")).to_contain_text("solcontinuity-python-analytics")
+            expect(page.locator("#local-provider-output")).to_contain_text("unverified-local-model")
+
             expected_provider_failure = (500, f"{base_url}/api/provider-score")
             expected_http_failures.add(expected_provider_failure)
             stop_process(analytics_process)
