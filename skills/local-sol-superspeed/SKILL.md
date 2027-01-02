@@ -1,21 +1,20 @@
-# SolContinuity Superspeed Proof OS
+---
+name: superspeed
+description: Public command registration for bounded execution planning and proof review. Detailed operating methods remain private.
+version: 1.0.0
+owner: Juss
+---
 
-## Mission
-Accelerate bounded continuity-engine improvements while preserving exact-head evidence and separating local, CI, package, Devnet, hosted, and production truth.
+# /superspeed
 
-## Tiers
-1. **Quickscan:** inspect exact branch, SHA, failing test, affected subject, and evidence freshness.
-2. **Continuity Sprint:** patch one root cause and preserve compatibility.
-3. **Parallel Audit:** run independent read-only protocol, recovery, and security checks.
-4. **Proof:** run typecheck, Node/Python tests, dashboard E2E, and external-consumer smoke as applicable.
+Public command identifier only.
 
-## Commands
-- `/superspeed`
-- `/superspeed quickscan`
-- `/superspeed continuity-core`
-- `/superspeed recovery`
-- `/superspeed revocation`
-- `/superspeed proof`
+- Purpose: request bounded execution planning and proof review for a stated goal.
+- Private profile: detailed tiers, frameworks, prompts, and repository-specific methods are maintained in the private founder-controlled source.
+- Execution: `executionAllowed: false`.
+- Fallback: if the authorized private profile is unavailable, remain read-only.
+- Authority: no command invocation grants merge, deployment, publication, payment, external communication, or human-impacting decision rights.
+- Stop: founder STOP/revocation takes precedence.
 
-## Authority and killswitches
-Never publish packages, change credentials, deploy, alter production routing, spend funds, mutate live provider state, or run Devnet without exact approval. Never treat CI or local tests as live runtime proof. Stop when the subject fingerprint or evidence scope is ambiguous.
+## Definition of done
+The command is discoverable and non-authorizing; private prompts and methods are not included in this public file.
