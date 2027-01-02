@@ -30,6 +30,9 @@ A failed pass narrows, changes, or stops the work. These modes coordinate one fo
 ```text
 /goalfix
 /ultrathink
+/superthink
+/superspeed
+/makeover
 /truthmode
 /confess
 /redteam
@@ -46,6 +49,11 @@ A failed pass narrows, changes, or stops the work. These modes coordinate one fo
 - `/lindymode`: prefer durable, reversible, low-dependency primitives over novelty and brittle coupling.
 - `/ooda`: observe, orient, decide, act within current authority, verify, and define the next loop.
 - `/visualize`: translate verified state into a diagram, plan, or explanation only. It does not mutate the dashboard, providers, Devnet, package registry, infrastructure, or production state.
+- `/superthink`: Subject Frame → Evidence Graph → Staleness Redteam → Decision.
+- `/superspeed`: Quickscan → Continuity Sprint → Parallel Audit → Proof.
+- `/makeover`: Reality → Journey → Information Design → Build → Browser Proof → Review.
+
+Load `skills/local-sol-superthink`, `skills/local-sol-superspeed`, and `skills/local-sol-makeover` for their repository-specific contracts.
 
 These commands are reasoning, planning, and routing modes only. They never expand execution authority. They do not authorize package publication, hosted API/dashboard deployment, credential registration or rotation, production routing, destructive mutation, spending, or live Devnet evidence.
 
