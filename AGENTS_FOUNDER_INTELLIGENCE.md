@@ -49,9 +49,11 @@ A failed pass narrows, changes, or stops the work. These modes coordinate one fo
 - `/lindymode`: prefer durable, reversible, low-dependency primitives over novelty and brittle coupling.
 - `/ooda`: observe, orient, decide, act within current authority, verify, and define the next loop.
 - `/visualize`: translate verified state into a diagram, plan, or explanation only. It does not mutate the dashboard, providers, Devnet, package registry, infrastructure, or production state.
-- `/superthink`: Subject Frame → Evidence Graph → Staleness Redteam → Decision.
-- `/superspeed`: Quickscan → Continuity Sprint → Parallel Audit → Proof.
-- `/makeover`: Reality → Journey → Information Design → Build → Browser Proof → Review.
+- `/superthink`: public command identifier for strategic review.
+- `/superspeed`: public command identifier for bounded execution planning and proof review.
+- `/makeover`: public command identifier for product-experience review.
+
+Detailed tiers, frameworks, prompts, and repository-specific methods remain in the private founder-controlled profile source; if unavailable, remain read-only.
 
 Load `skills/local-sol-superthink`, `skills/local-sol-superspeed`, and `skills/local-sol-makeover` for their repository-specific contracts.
 
