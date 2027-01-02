@@ -40,10 +40,10 @@ For material build work, use the existing Lean Build incremental workflow and Go
 - This adoption grants no new execution, approval, credential, publication, or deployment authority. Preserve independent verification and project-specific restrictions.
 
 
-## Superthink, Superspeed, and Makeover
+## Public founder OS command identifiers
 
-- `/superthink` runs Subject Frame → Evidence Graph → Staleness Redteam → Decision.
-- `/superspeed` runs Quickscan → Continuity Sprint → Parallel Audit → Proof.
-- `/makeover` runs Reality → Journey → Information Design → Build → Browser Proof → Review.
+- `/superthink`: request a strategic review.
+- `/superspeed`: request bounded execution planning and proof review.
+- `/makeover`: request a product-experience review.
 
-Use the `skills/local-sol-*` contracts. Continuity fingerprints and receipts are evidence only, never authority. Stale proof is not false proof, and local/CI checks do not establish live Devnet or production state.
+These are public command identifiers only. Detailed tiers, frameworks, prompts, and repository-specific methods remain in the private founder-controlled profile source. If unavailable, remain read-only. Continuity fingerprints and receipts are evidence only, never authority. Stale proof is not false proof; local/CI checks do not establish live Devnet or production state.
