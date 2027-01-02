@@ -1,0 +1,16 @@
+name: local_sol_makeover
+title: SolContinuity Dashboard Makeover OS
+description: "Modernize continuity and recovery dashboards while preserving evidence-only status and exact scope."
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: product-modernization
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop
