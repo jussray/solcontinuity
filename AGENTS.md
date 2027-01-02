@@ -38,3 +38,12 @@ For material build work, use the existing Lean Build incremental workflow and Go
 - Run independent project increments in parallel; serialize overlapping writes and reuse existing pull requests. Investigate missing evidence rather than assuming missing implementation. Preserve prior failures and stop after two unsuccessful attempts on the same approach; record the blocker and alternate path.
 - Apply existing approved challenge, regression, and verification frameworks; minimize token use without skipping checks. Record exact-head evidence and distinguish source, test, merge, deployment, and runtime state.
 - This adoption grants no new execution, approval, credential, publication, or deployment authority. Preserve independent verification and project-specific restrictions.
+
+
+## Superthink, Superspeed, and Makeover
+
+- `/superthink` runs Subject Frame → Evidence Graph → Staleness Redteam → Decision.
+- `/superspeed` runs Quickscan → Continuity Sprint → Parallel Audit → Proof.
+- `/makeover` runs Reality → Journey → Information Design → Build → Browser Proof → Review.
+
+Use the `skills/local-sol-*` contracts. Continuity fingerprints and receipts are evidence only, never authority. Stale proof is not false proof, and local/CI checks do not establish live Devnet or production state.
